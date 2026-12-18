@@ -196,7 +196,7 @@ export const DECK_04_AURORA_PITCH: SlideDeckIR = {
         morph_id: 'cinema-bg',
       },
       items: [
-        { title: 'FOUNDERS', tag: 'FOUNDERS', body: 'founders@verdant-ai.io' },
+        { title: 'FOUNDERS', tag: 'FOUNDERS', body: 'founders@verdant-robotics.example.com' },
         { title: 'LIVE DEMO', tag: 'LIVE DEMO', body: 'Suzhou · Munich · San Jose' },
       ],
     },
@@ -415,7 +415,7 @@ export const DECK_06_NATURE_ACADEMIC: SlideDeckIR = {
   meta: {
     title: 'NeuroSym-World: 物理守恒约束下的神经符号连续时空世界模型',
     subtitle: 'Hamiltonian-Constrained Neuro-Symbolic World Models for Long-Horizon Physical Reasoning',
-    author: '林知远, 陈沐阳, Prof. H. Vance · 清华大学交叉信息院 & MIT CSAIL',
+    author: '示例研究团队 · 物理智能与世界模型实验室（学术排版演示）',
     date: 'NATURE MACHINE INTELLIGENCE // ORAL 2026',
     brand_mark: 'NATURE MACHINE INTELLIGENCE // ORAL',
     style_id: 'nature-academic',
@@ -578,8 +578,8 @@ export const DECK_06_NATURE_ACADEMIC: SlideDeckIR = {
         morph_id: 'cinema-bg',
       },
       items: [
-        { title: 'OPEN REPOSITORY', tag: 'OPEN REPOSITORY', body: 'github.com/neurosym-world/core' },
-        { title: 'PROJECT PAGE', tag: 'PROJECT PAGE', body: 'neurosym-world.csail.mit.edu' },
+        { title: 'OPEN REPOSITORY', tag: 'OPEN REPOSITORY', body: 'example.com/neurosym-world/code' },
+        { title: 'PROJECT PAGE', tag: 'PROJECT PAGE', body: 'neurosym-world.example.edu' },
       ],
     },
   ],

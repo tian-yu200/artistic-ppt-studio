@@ -23,6 +23,12 @@ import {
 } from '../utils/typography.js';
 import { compileDeckToHtml, type HtmlCompileOptions } from './html-compiler.js';
 import { addCubicBezierEdgeToSlide, addSvgIconToSlide } from './svg-to-pptx.js';
+import {
+  readImageSize,
+  resolveFigureAsset,
+  resolveFigurePosterDataUri,
+  type FigureAsset,
+} from '../engine/figures.js';
 import { latexToOmmlXml, latexToStyledInlineRuns } from './math-to-omml.js';
 import type { ChartEnhancementMeta } from './chart-xml-enhancer.js';
 import {
@@ -96,6 +102,19 @@ interface ExtractedDynamicPortal {
   w: number;
   h: number;
   isFullBleed: boolean;
+}
+
+interface ExtractedFigureBox {
+  domIndex: number;
+  /** 画框（含边框）在舞台中的位置 */
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** 素材自然尺寸（HTML 中 img 解码后读取；视频 / 缺失时为 0） */
+  naturalW: number;
+  naturalH: number;
+  medium: string;
 }
 
 interface ExtractedMorphBox {
@@ -646,13 +665,18 @@ export async function compileDeckToPptx(
   outputPath: string,
   htmlOptions: HtmlCompileOptions = {}
 ): Promise<PptxCompileResult> {
-  const style = getStylePack(deck.meta.style_id, deck.meta.accent_override);
+  const style = getStylePack(
+    deck.meta.style_id,
+    deck.meta.accent_override,
+    deck.meta.theme_override
+  );
   const htmlContent = compileDeckToHtml(deck, htmlOptions);
 
   const tmpHtmlPath = path.join(
     os.tmpdir(),
     `artistic-ppt-v4-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.html`
   );
+  const tempMediaPaths: string[] = [];
   fs.writeFileSync(tmpHtmlPath, htmlContent, 'utf-8');
 
   const browser = await acquireBrowser();
@@ -684,6 +708,7 @@ export async function compileDeckToPptx(
         .slide-frame.hide-fg [data-pptx-chrono-dot="1"],
         .slide-frame.hide-fg [data-pptx-code-window="1"],
         .slide-frame.hide-fg [data-pptx-decor-quote="1"],
+        .slide-frame.hide-fg [data-pptx-figure="1"],
         .slide-frame.hide-fg .editorial-side-note,
         .slide-frame.hide-fg .print-crosshair {
           visibility: hidden !important;
@@ -709,6 +734,10 @@ export async function compileDeckToPptx(
         html.formula-alpha-mode .bleed-giant-mark {
           visibility: hidden !important;
         }
+        html.formula-alpha-mode .figure-frame {
+          background: transparent !important;
+          border-color: transparent !important;
+        }
       `,
     });
 
@@ -716,7 +745,7 @@ export async function compileDeckToPptx(
     pres.defineLayout({ name: 'STUDIO_16_9', width: PPT_W_IN, height: PPT_H_IN });
     pres.layout = 'STUDIO_16_9';
     pres.title = stripRichMarkers(deck.meta.title);
-    pres.author = deck.meta.author || 'Artistic-PPT Studio v4.0';
+    pres.author = deck.meta.author || 'Artistic-PPT Studio v3.2';
     pres.subject = deck.meta.subtitle || '';
 
     const localeLang = deck.meta.locale === 'en-US' ? 'en-US' : 'zh-CN';
@@ -732,6 +761,7 @@ export async function compileDeckToPptx(
 
     const chartMetas: ChartEnhancementMeta[] = [];
     const ommlReplacements = new Map<number, OmmlReplacementSpec[]>();
+    const svgFallbackPngs = new Map<number, Buffer[]>();
 
     for (let i = 0; i < deck.slides.length; i++) {
       const irSlide = deck.slides[i];
@@ -785,6 +815,37 @@ export async function compileDeckToPptx(
             w,
             h,
             isFullBleed: w >= 1914 && h >= 1074,
+          });
+        });
+
+        // 1b. 证据图画框（渲染图 / 数据图 / GIF / 视频）：记录画框与素材自然尺寸，PPTX 端按原文件落位
+        const figures: ExtractedFigureBox[] = [];
+        slideEl.querySelectorAll('[data-pptx-figure="1"]').forEach((el, fi) => {
+          el.setAttribute('data-figure-idx', String(fi));
+          const r = el.getBoundingClientRect();
+          if (r.width < 8 || r.height < 8) return;
+          const mediaEl = el.querySelector('[data-figure-media="1"]') as
+            | HTMLImageElement
+            | HTMLVideoElement
+            | null;
+          let nw = 0;
+          let nh = 0;
+          if (mediaEl instanceof HTMLImageElement) {
+            nw = mediaEl.naturalWidth;
+            nh = mediaEl.naturalHeight;
+          } else if (mediaEl instanceof HTMLVideoElement) {
+            nw = mediaEl.videoWidth;
+            nh = mediaEl.videoHeight;
+          }
+          figures.push({
+            domIndex: fi,
+            x: r.left - stageRect.left,
+            y: r.top - stageRect.top,
+            w: r.width,
+            h: r.height,
+            naturalW: nw,
+            naturalH: nh,
+            medium: el.getAttribute('data-figure-medium') || 'missing',
           });
         });
 
@@ -1068,10 +1129,12 @@ export async function compileDeckToPptx(
 
           diagSvg.querySelectorAll('[data-diagram-pill="1"]').forEach((pillRect) => {
             const b = relBox(pillRect);
+            const pillTxt = pillRect.parentElement?.querySelector('text');
+            const rawFs = pillTxt ? parseFloat(window.getComputedStyle(pillTxt).fontSize) || 14 : 14;
             diagramPills.push({
               text: pillRect.getAttribute('data-pill-text') || '',
               ...b,
-              fontSizePx: 12.5 * mapper.s,
+              fontSizePx: Math.max(14, rawFs * mapper.s),
             });
           });
 
@@ -1095,7 +1158,7 @@ export async function compileDeckToPptx(
               return {
                 ...b,
                 text: (tEl.textContent || '').trim(),
-                fontSizePx: (parseFloat(cs.fontSize) || fallbackPx) * mapper.s,
+                fontSizePx: Math.max(14, (parseFloat(cs.fontSize) || fallbackPx) * mapper.s),
               };
             };
 
@@ -1556,6 +1619,7 @@ export async function compileDeckToPptx(
 
         return {
           portals,
+          figures,
           morphBoxes,
           rules,
           chronoDots,
@@ -1611,6 +1675,79 @@ export async function compileDeckToPptx(
             preparedFormulas[fi].fallbackDataUri = `image/png;base64,${buf.toString('base64')}`;
           }
           await page.evaluate(() => document.documentElement.classList.remove('formula-alpha-mode'));
+        }
+      }
+
+      // 2b. 证据图：SVG 同时嵌入原 SVG（PowerPoint 可“转换为形状”改色改字）和 2x 透明 PNG 兜底；
+      //     视频准备封面；位图 / GIF 直接用原文件，不二次压缩
+      interface PreparedFigure {
+        box: ExtractedFigureBox;
+        asset: FigureAsset;
+        svgBase64?: string;
+        svgFallbackPng?: Buffer;
+        posterUri?: string | null;
+        posterDims?: { width: number; height: number } | null;
+      }
+      const preparedFigures: PreparedFigure[] = [];
+      if (irSlide.figure && extracted.figures.length > 0) {
+        const fAsset = resolveFigureAsset(irSlide.figure);
+        const fBox = extracted.figures[0];
+        if (fAsset) {
+          const pf: PreparedFigure = { box: fBox, asset: fAsset };
+          if (fAsset.medium === 'svg') {
+            const nw = fBox.naturalW || fAsset.width || 0;
+            const nh = fBox.naturalH || fAsset.height || 0;
+            let rw = fBox.w;
+            let rh = fBox.h;
+            if (nw > 0 && nh > 0) {
+              const s = Math.min(fBox.w / nw, fBox.h / nh);
+              rw = Math.max(8, Math.round(nw * s));
+              rh = Math.max(8, Math.round(nh * s));
+            }
+            await page.evaluate(
+              ({ slideIdx, domIdx, wPx, hPx }) => {
+                document.documentElement.classList.add('formula-alpha-mode');
+                const img = document.querySelector(
+                  `#slide-${slideIdx} [data-figure-idx="${domIdx}"] [data-figure-media="1"]`
+                ) as HTMLElement | null;
+                if (img) {
+                  img.style.width = `${wPx}px`;
+                  img.style.height = `${hPx}px`;
+                }
+              },
+              { slideIdx: i, domIdx: fBox.domIndex, wPx: rw, hPx: rh }
+            );
+            pf.svgFallbackPng = await page
+              .locator(`#slide-${i} [data-figure-idx="${fBox.domIndex}"] [data-figure-media="1"]`)
+              .screenshot({ type: 'png', omitBackground: true });
+            await page.evaluate(
+              ({ slideIdx, domIdx }) => {
+                document.documentElement.classList.remove('formula-alpha-mode');
+                const img = document.querySelector(
+                  `#slide-${slideIdx} [data-figure-idx="${domIdx}"] [data-figure-media="1"]`
+                ) as HTMLElement | null;
+                if (img) {
+                  img.style.width = '';
+                  img.style.height = '';
+                }
+              },
+              { slideIdx: i, domIdx: fBox.domIndex }
+            );
+            if (fAsset.filePath) {
+              pf.svgBase64 = fs.readFileSync(fAsset.filePath).toString('base64');
+            } else if (fAsset.inlineDataUri) {
+              pf.svgBase64 = fAsset.inlineDataUri.split(',')[1] || '';
+            }
+          } else if (fAsset.medium === 'video') {
+            pf.posterUri = resolveFigurePosterDataUri(irSlide.figure, fAsset);
+            if (pf.posterUri) {
+              pf.posterDims = readImageSize(
+                Buffer.from(pf.posterUri.split(',')[1] || '', 'base64'),
+                pf.posterUri.match(/^data:([^;]+);/)?.[1] || 'image/png'
+              );
+            }
+          }
+          preparedFigures.push(pf);
         }
       }
 
@@ -1670,6 +1807,103 @@ export async function compileDeckToPptx(
           w: pxToInX(ptl.w),
           h: pxToInY(ptl.h),
         });
+      }
+
+      // Layer 1b: 证据图（原文件落位；画框与图注保持原生可编辑）
+      for (const pf of preparedFigures) {
+        const { box, asset } = pf;
+        const figSpec = irSlide.figure!;
+        const altText = figSpec.alt || figSpec.caption;
+
+        // 画框（HTML 里的 .figure-frame 在背景截图时被隐藏，这里补一条原生细边）
+        pSlide.addShape(pres.ShapeType.rect, {
+          x: pxToInX(box.x),
+          y: pxToInY(box.y),
+          w: pxToInX(box.w),
+          h: pxToInY(box.h),
+          fill: { color: textMutedHex, transparency: 94 },
+          line: { color: borderHex, width: 0.75 },
+        });
+
+        // 计算 contain 落位矩形
+        let nw = box.naturalW || asset.width || 0;
+        let nh = box.naturalH || asset.height || 0;
+        if (asset.medium === 'video' && pf.posterDims) {
+          nw = pf.posterDims.width;
+          nh = pf.posterDims.height;
+        }
+        let rx = box.x;
+        let ry = box.y;
+        let rw = box.w;
+        let rh = box.h;
+        if (nw > 0 && nh > 0) {
+          const s = Math.min(box.w / nw, box.h / nh);
+          rw = nw * s;
+          rh = nh * s;
+          rx = box.x + (box.w - rw) / 2;
+          ry = box.y + (box.h - rh) / 2;
+        }
+        const pos = {
+          x: pxToInX(rx),
+          y: pxToInY(ry),
+          w: pxToInX(rw),
+          h: pxToInY(rh),
+        };
+
+        if (asset.medium === 'svg' && pf.svgBase64 && pf.svgFallbackPng) {
+          pSlide.addImage({
+            data: `image/svg+xml;base64,${pf.svgBase64}`,
+            objectName: 'Figure (SVG)',
+            altText,
+            ...pos,
+          });
+          const list = svgFallbackPngs.get(i) || [];
+          list.push(pf.svgFallbackPng);
+          svgFallbackPngs.set(i, list);
+        } else if (asset.medium === 'video') {
+          let videoFilePath = asset.filePath;
+          if (!videoFilePath && asset.inlineDataUri) {
+            const ext =
+              asset.mime === 'video/webm'
+                ? '.webm'
+                : asset.mime === 'video/quicktime'
+                ? '.mov'
+                : '.mp4';
+            const b64 = asset.inlineDataUri.split(',')[1] || '';
+            if (b64) {
+              videoFilePath = path.join(
+                os.tmpdir(),
+                `artistic-ppt-inline-vid-${process.pid}-${Date.now()}-${tempMediaPaths.length}${ext}`
+              );
+              fs.writeFileSync(videoFilePath, Buffer.from(b64, 'base64'));
+              tempMediaPaths.push(videoFilePath);
+              if (!pf.posterUri) {
+                pf.posterUri = resolveFigurePosterDataUri(figSpec, {
+                  ...asset,
+                  filePath: videoFilePath,
+                });
+              }
+            }
+          }
+          if (videoFilePath) {
+            pSlide.addMedia({
+              type: 'video',
+              path: videoFilePath,
+              objectName: 'Figure (video)',
+              ...(pf.posterUri ? { cover: pf.posterUri } : {}),
+              ...pos,
+            });
+          }
+        } else if (asset.filePath) {
+          pSlide.addImage({ path: asset.filePath, objectName: 'Figure', altText, ...pos });
+        } else if (asset.inlineDataUri) {
+          pSlide.addImage({
+            data: asset.inlineDataUri.replace(/^data:/i, ''),
+            objectName: 'Figure',
+            altText,
+            ...pos,
+          });
+        }
       }
 
       // Layer 2a: 原生可移动建筑标尺分割线与 CSS 结构边线
@@ -1928,7 +2162,7 @@ export async function compileDeckToPptx(
               w: pxToInX(160),
               h: pxToInY(22),
               fontFace: style.typography.pptx_font_mono,
-              fontSize: 6.5,
+              fontSize: 7,
               bold: true,
               color: textMutedHex,
               lang: localeLang,
@@ -2616,6 +2850,7 @@ export async function compileDeckToPptx(
       {
         chartMetas,
         ommlReplacements,
+        svgFallbackPngs,
       }
     );
 
@@ -2630,6 +2865,13 @@ export async function compileDeckToPptx(
     await context.close().catch(() => {});
     if (fs.existsSync(tmpHtmlPath)) {
       fs.unlinkSync(tmpHtmlPath);
+    }
+    for (const tp of tempMediaPaths) {
+      try {
+        if (fs.existsSync(tp)) fs.unlinkSync(tp);
+      } catch {
+        /* ignore */
+      }
     }
   }
 }

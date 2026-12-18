@@ -7,6 +7,8 @@ import {
   buildArtisticPresentation,
   closeBrowserPool,
   generateStyleDiscoveryPreview,
+  readIrFile,
+  renderNumberChecklistMarkdown,
 } from '../index.js';
 import {
   DECK_01_APPLE_KEYNOTE,
@@ -91,29 +93,60 @@ async function run() {
   }
 
   console.log('\n===========================================================');
-  console.log(' 3/3 正在重编译根目录门面样片 (demo/artistic-ppt-demo)');
+  console.log(' 3/3 正在重编译全部门面与实战样片 (artistic-ppt-demo / PM / 科创竞赛)');
   console.log('===========================================================');
   const demoDir = path.resolve(process.cwd(), 'demo');
-  const demoIrPath = path.join(demoDir, 'artistic-ppt-demo.ir.json');
-  if (fs.existsSync(demoIrPath)) {
-    const demoDeck = JSON.parse(fs.readFileSync(demoIrPath, 'utf-8'));
-    const demoRes = await buildArtisticPresentation({
-      inputIr: demoDeck,
+  const extraDemos = [
+    {
+      irPath: path.join(demoDir, 'artistic-ppt-demo.ir.json'),
       outDir: demoDir,
       baseName: 'artistic-ppt-demo',
+      slug: 'demo/artistic-ppt-demo',
+      writeChecklist: false,
+    },
+    {
+      irPath: path.join(demoDir, 'project-management-final.ir.json'),
+      outDir: demoDir,
+      baseName: 'project-management-final',
+      slug: 'demo/project-management-final',
+      writeChecklist: false,
+    },
+    {
+      irPath: path.join(demoDir, 'innovation-competition', 'demo.ir.json'),
+      outDir: path.join(demoDir, 'innovation-competition', 'out'),
+      baseName: 'innovation-demo',
+      slug: 'demo/innovation-competition',
+      writeChecklist: true,
+    },
+  ];
+
+  for (const d of extraDemos) {
+    if (!fs.existsSync(d.irPath)) continue;
+    const demoDeck = readIrFile(d.irPath);
+    const demoRes = await buildArtisticPresentation({
+      inputIr: demoDeck,
+      outDir: d.outDir,
+      baseName: d.baseName,
       emitHtml: true,
       emitPptx: true,
       emitContactSheet: true,
     });
+    if (d.writeChecklist) {
+      fs.writeFileSync(
+        path.join(d.outDir, `${d.baseName}.numbers-checklist.md`),
+        renderNumberChecklistMarkdown(demoRes.lint.healedDeck),
+        'utf-8'
+      );
+    }
     const da = demoRes.pptxResult!.audit;
     console.log(
-      `    [DEMO OK] 页数=${da.slideCount} | 原生文本=${da.nativeTextNodesCount} | 原生形状=${da.nativeShapesCount} | 原生图表=${da.nativeChartsCount} | 溢出=${demoRes.lint.overflowsRemaining} | 碰撞=${demoRes.lint.collisionsRemaining}`
+      `    [${d.slug} OK] 页数=${da.slideCount} | 原生文本=${da.nativeTextNodesCount} | 原生形状=${da.nativeShapesCount} | 原生图表=${da.nativeChartsCount} | 溢出=${demoRes.lint.overflowsRemaining} | 碰撞=${demoRes.lint.collisionsRemaining}`
     );
     for (const iss of demoRes.lint.issues) {
-      console.log(`    [Demo Lint:${iss.level}] ${iss.code}: ${iss.message}`);
+      console.log(`    [${d.slug} Lint:${iss.level}] ${iss.code}: ${iss.message}`);
     }
     summaryReport.push({
-      slug: 'demo/artistic-ppt-demo',
+      slug: d.slug,
       style: demoDeck.meta.style_id,
       slides: da.slideCount,
       nativeTextNodes: da.nativeTextNodesCount,

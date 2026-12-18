@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540" font-family="Microsoft YaHei, sans-serif">
+  <text x="48" y="54" font-size="26" font-weight="700" fill="#0F172A">模组最高温升 (K)：三种散热方案</text>
+  <text x="48" y="84" font-size="15" fill="#64748B">示例数据，仅用于演示 evidence-figure 版式，非真实实测</text>
+  <g stroke="#E2E8F0" stroke-width="1">
+    <line x1="120" y1="120" x2="900" y2="120"/><line x1="120" y1="220" x2="900" y2="220"/>
+    <line x1="120" y1="320" x2="900" y2="320"/><line x1="120" y1="420" x2="900" y2="420"/>
+  </g>
+  <line x1="120" y1="470" x2="900" y2="470" stroke="#94A3B8" stroke-width="2"/>
+  <g font-size="14" fill="#64748B" text-anchor="end">
+    <text x="108" y="474">0</text><text x="108" y="424">10</text><text x="108" y="324">20</text><text x="108" y="224">30</text><text x="108" y="124">40</text>
+  </g>
+  <rect x="200" y="170" width="120" height="300" fill="#94A3B8"/>
+  <rect x="440" y="250" width="120" height="220" fill="#64748B"/>
+  <rect x="680" y="338" width="120" height="132" fill="#0EA5E9"/>
+  <g font-size="22" font-weight="700" fill="#0F172A" text-anchor="middle">
+    <text x="260" y="160">30.0</text><text x="500" y="240">22.0</text><text x="740" y="328">13.2</text>
+  </g>
+  <g font-size="17" fill="#334155" text-anchor="middle">
+    <text x="260" y="500">风冷</text><text x="500" y="500">液冷板</text><text x="740" y="500">本方案</text>
+  </g>
+</svg>

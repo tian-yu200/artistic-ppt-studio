@@ -102,9 +102,11 @@ export function buildStylePackCssVars(style: StylePack): string {
 }
 
 export function buildMasterStylesheet(activeStyle: StylePack, includeKatex: boolean): string {
-  const allThemesCss = ALL_STYLE_PACKS.map(
-    (sp) => `[data-theme="${sp.id}"] { ${buildStylePackCssVars(sp)} }`
-  ).join('\n');
+  const allThemesCss = ALL_STYLE_PACKS.map((sp) => {
+    // 保留当前激活主题上的 accent_override / theme_override，避免后面的 [data-theme] 规则覆盖 :root
+    const resolved = sp.id === activeStyle.id ? activeStyle : sp;
+    return `[data-theme="${sp.id}"] { ${buildStylePackCssVars(resolved)} }`;
+  }).join('\n');
 
   const katexBlock = includeKatex ? getInlineKatexCss() : '';
 
@@ -1192,6 +1194,57 @@ body.headless-mode .viewport-shell {
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+/* 25. Evidence Figure (渲染图 / 数据图 / 动画 / 视频证据页) */
+.figure-open-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 0.55fr 1.45fr;
+  gap: 52px;
+  min-height: 0;
+  align-items: stretch;
+}
+.figure-open-grid.figure-full-width { grid-template-columns: 1fr; }
+.figure-open-insights {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 24px;
+}
+.figure-column {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: 14px;
+}
+.figure-frame {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: var(--svg-subtle-bg);
+  border: 1px solid var(--border-color);
+}
+.figure-media {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.figure-missing {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+.figure-caption {
+  font-size: 16.5px;
+  line-height: 1.55;
+  color: var(--text-secondary);
 }
 
 /* 17. Chiaroscuro Versus */

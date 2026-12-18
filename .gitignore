@@ -29,3 +29,10 @@ desktop.ini
 # Private & business operation assets (never commit)
 接单上架包/
 _local_private_decks/
+/deliverables/
+
+# Python caches & temporary preview outputs
+__pycache__/
+*.py[cod]
+/out/
+/previews/

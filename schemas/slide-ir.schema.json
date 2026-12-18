@@ -48,12 +48,15 @@
             "academic-defense",
             "brand-manifesto",
             "masterclass-workshop",
-            "career-promotion"
+            "career-promotion",
+            "innovation-competition"
           ]
         },
         "locale": { "type": "string", "enum": ["zh-CN", "en-US"] },
         "accent_override": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
-        "show_slide_numbers": { "type": "boolean" }
+        "theme_override": { "$ref": "#/definitions/themeOverride" },
+        "show_slide_numbers": { "type": "boolean" },
+        "strict_data": { "type": "boolean" }
       }
     },
     "slides": {
@@ -91,6 +94,7 @@
               "quote-manifesto",
               "code-architecture",
               "roadmap-milestones",
+              "evidence-figure",
               "closing-beacon"
             ]
           },
@@ -137,7 +141,9 @@
               "label": { "type": "string" },
               "delta": { "type": "string" },
               "description": { "type": "string" },
-              "morph_id": { "type": "string" }
+              "morph_id": { "type": "string" },
+              "data_source": { "type": "string" },
+              "data_status": { "type": "string", "enum": ["measured", "cited", "estimated", "to-verify"] }
             }
           },
           "items": {
@@ -152,6 +158,8 @@
                 "body": { "type": "string" },
                 "metric": { "type": "string" },
                 "metric_label": { "type": "string" },
+                "metric_source": { "type": "string" },
+                "metric_status": { "type": "string", "enum": ["measured", "cited", "estimated", "to-verify"] },
                 "icon": { "type": "string" },
                 "span": { "type": "string", "enum": ["1x1", "2x1", "1x2", "2x2"], "deprecated": true, "description": "已废弃无效字段（Linter 将自动剥离并告警）" },
                 "accent": { "type": "boolean" },
@@ -190,7 +198,9 @@
                 }
               },
               "highlight_index": { "type": "integer", "minimum": 0 },
-              "callout": { "type": "string" }
+              "callout": { "type": "string" },
+              "data_source": { "type": "string" },
+              "data_status": { "type": "string", "enum": ["measured", "cited", "estimated", "to-verify"] }
             }
           },
           "quadrant": {
@@ -242,7 +252,9 @@
                 "type": "array",
                 "items": { "type": "string", "enum": ["left", "center", "right"] }
               },
-              "footnote": { "type": "string" }
+              "footnote": { "type": "string" },
+              "data_source": { "type": "string" },
+              "data_status": { "type": "string", "enum": ["measured", "cited", "estimated", "to-verify"] }
             }
           },
           "formula_block": {
@@ -328,6 +340,9 @@
               "source": { "type": "string" }
             }
           },
+          "figure": { "$ref": "#/definitions/figureSpec" },
+          "data_source": { "type": "string" },
+          "data_status": { "type": "string", "enum": ["measured", "cited", "estimated", "to-verify"] },
           "footnote": { "type": "string" },
           "custom_svg": { "type": "string" },
           "notes": { "type": "string" }
@@ -336,6 +351,73 @@
     }
   },
   "definitions": {
+    "themeOverride": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string" },
+        "palette": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "bg_primary": { "type": "string" },
+            "bg_secondary": { "type": "string" },
+            "bg_inverted": { "type": "string" },
+            "surface": { "type": "string" },
+            "surface_accent": { "type": "string" },
+            "surface_solid": { "type": "string" },
+            "text_primary": { "type": "string" },
+            "text_secondary": { "type": "string" },
+            "text_muted": { "type": "string" },
+            "text_on_inverted": { "type": "string" },
+            "accent": { "type": "string" },
+            "accent_secondary": { "type": "string" },
+            "accent_tertiary": { "type": "string" },
+            "border": { "type": "string", "minLength": 3 },
+            "border_solid": { "type": "string", "minLength": 3 },
+            "chart_palette": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "pattern": "^(?:#[0-9a-fA-F]{3,8}|rgba?\\([^)]+\\)|hsla?\\([^)]+\\))$"
+              }
+            }
+          }
+        },
+        "typography": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "font_display": { "type": "string" },
+            "font_body": { "type": "string" },
+            "font_mono": { "type": "string" },
+            "pptx_font_title": { "type": "string" },
+            "pptx_font_body": { "type": "string" },
+            "pptx_font_mono": { "type": "string" },
+            "display_weight": { "type": "number" },
+            "display_tracking": { "type": "string" },
+            "body_line_height": { "type": "number" }
+          }
+        }
+      }
+    },
+    "figureSpec": {
+      "type": "object",
+      "required": ["src", "caption"],
+      "additionalProperties": false,
+      "properties": {
+        "src": { "type": "string", "minLength": 1 },
+        "kind": { "type": "string", "enum": ["render", "chart", "photo", "diagram", "animation", "video"] },
+        "tool": { "type": "string" },
+        "caption": { "type": "string", "minLength": 1 },
+        "figure_no": { "type": "string" },
+        "data_source": { "type": "string" },
+        "data_status": { "type": "string", "enum": ["measured", "cited", "estimated", "to-verify"] },
+        "poster": { "type": "string" },
+        "alt": { "type": "string" }
+      }
+    },
     "mediaAsset": {
       "type": "object",
       "additionalProperties": false,

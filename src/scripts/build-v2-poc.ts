@@ -7,8 +7,12 @@ import path from 'node:path';
 import { acquireBrowser, closeBrowserPool, createFastHeadlessContext } from '../utils/browser.js';
 
 async function buildV2Poc() {
-  const artifactDir = 'C:/Users/yqs20/.gemini/antigravity/brain/1865c3e3-000b-4266-8b32-ab7c9dcf6cea';
-  const imgPath = path.join(artifactDir, 'art_test_monolith_1794947138070.jpg');
+  const outDir = path.resolve(process.cwd(), process.argv[2] || 'out/v2-poc');
+  fs.mkdirSync(outDir, { recursive: true });
+  const imgPath = path.resolve(
+    process.cwd(),
+    process.env.POC_ART_PATH || 'assets/art-library/monolith-chiaroscuro.jpg'
+  );
   const imgB64 = `data:image/jpeg;base64,${fs.readFileSync(imgPath).toString('base64')}`;
 
   const html = `<!DOCTYPE html>
@@ -387,8 +391,8 @@ async function buildV2Poc() {
 </body>
 </html>`;
 
-  const tmpHtml = path.join(artifactDir, 'v2_poc_preview.html');
-  const outPng = path.join(artifactDir, 'v2_poc_preview.png');
+  const tmpHtml = path.join(outDir, 'v2_poc_preview.html');
+  const outPng = path.join(outDir, 'v2_poc_preview.png');
   fs.writeFileSync(tmpHtml, html, 'utf-8');
 
   const browser = await acquireBrowser();

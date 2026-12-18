@@ -26,7 +26,8 @@ export type PlaybookId =
   | 'academic-defense'
   | 'brand-manifesto'
   | 'masterclass-workshop'
-  | 'career-promotion';
+  | 'career-promotion'
+  | 'innovation-competition';
 
 export type ArchetypeId =
   | 'cover-cinematic'
@@ -52,6 +53,7 @@ export type ArchetypeId =
   | 'quote-manifesto'
   | 'code-architecture'
   | 'roadmap-milestones'
+  | 'evidence-figure'
   | 'closing-beacon';
 
 export type TransitionType = 'morph' | 'parallax' | 'portal' | 'fade' | 'zoom' | 'push';
@@ -101,6 +103,13 @@ export interface MediaAsset {
   morph_id?: string;
 }
 
+/**
+ * 数据可信度标注。竞赛 / 评审场景下，每个数字都要能说清来历：
+ * - measured：自己实测 / 仿真得到；cited：引用文献或公开数据；
+ * - estimated：估算 / 推算；to-verify：还没核实（Linter 会拦截，交付前必须改掉）。
+ */
+export type DataStatus = 'measured' | 'cited' | 'estimated' | 'to-verify';
+
 export interface HeroMetric {
   value: string;
   unit?: string;
@@ -108,6 +117,35 @@ export interface HeroMetric {
   delta?: string;
   description?: string;
   morph_id?: string;
+  /** 数据出处，如“台架实测 2026-11-20，n=5”或“GB/T 31467.3-2015 表 4” */
+  data_source?: string;
+  data_status?: DataStatus;
+}
+
+/** 证据图的素材类型。缺省时按文件扩展名推断（mp4/webm→video，gif→animation，其余→image） */
+export type FigureKind = 'render' | 'chart' | 'photo' | 'diagram' | 'animation' | 'video';
+
+/**
+ * 证据图：产品渲染图、原理图、实测数据图、动画 / 视频的统一入口。
+ * 来源工具不限（KeyShot 渲染、Datawrapper 导出的 SVG、Flourish 导出的 GIF/MP4、SolidWorks 截图…），
+ * 编译器只关心文件本身：PPTX 里按原文件嵌入，不二次压缩、不重绘。
+ */
+export interface FigureSpec {
+  /** 本地路径（相对 IR 文件所在目录）、`art://`、`data:` 皆可；png/jpg/webp/gif/svg/mp4/webm */
+  src: string;
+  kind?: FigureKind;
+  /** 产出工具，仅作溯源标注，如 keyshot / datawrapper / flourish / solidworks */
+  tool?: string;
+  /** 图注。评审看图说话，必填 */
+  caption: string;
+  /** 图序号，如 “图 3-1” */
+  figure_no?: string;
+  data_source?: string;
+  data_status?: DataStatus;
+  /** 视频 / GIF 的封面静帧（PPTX 未播放时显示）；缺省时编译器会尝试用 ffmpeg 抽首帧 */
+  poster?: string;
+  /** 无障碍替代文本 */
+  alt?: string;
 }
 
 export interface SlideItem {
@@ -116,6 +154,9 @@ export interface SlideItem {
   body?: string;
   metric?: string;
   metric_label?: string;
+  /** metric 的出处与可信度（缺省则继承所在页的 data_source） */
+  metric_source?: string;
+  metric_status?: DataStatus;
   icon?: string;
   /** @deprecated 已废弃无效字段（Linter 将自动剥离并告警） */
   span?: '1x1' | '2x1' | '1x2' | '2x2';
@@ -140,6 +181,8 @@ export interface ChartSpec {
   series: ChartSeries[];
   highlight_index?: number;
   callout?: string;
+  data_source?: string;
+  data_status?: DataStatus;
 }
 
 export interface QuadrantPoint {
@@ -168,6 +211,8 @@ export interface TableSpec {
   highlight_rows?: number[];
   align?: Array<'left' | 'center' | 'right'>;
   footnote?: string;
+  data_source?: string;
+  data_status?: DataStatus;
 }
 
 export interface FormulaBlockSpec {
@@ -241,6 +286,11 @@ export interface SlideSpec {
   code_block?: CodeBlockSpec;
   diagram?: DiagramSpec;
   quote?: QuoteSpec;
+  /** evidence-figure 版式的主体：渲染图 / 数据图 / 视频 */
+  figure?: FigureSpec;
+  /** 本页数据的统一出处（会自动并入页脚“数据来源”） */
+  data_source?: string;
+  data_status?: DataStatus;
   footnote?: string;
   custom_svg?: string;
   notes?: string;
@@ -256,7 +306,33 @@ export interface DeckMetadata {
   playbook_id?: PlaybookId;
   locale?: 'zh-CN' | 'en-US';
   accent_override?: string;
+  /** 自定义配色 / 字体覆盖（例如从 UI UX Pro Max 导入的色板与字体搭配），在基准 style_id 上局部替换 */
+  theme_override?: ThemeOverride;
   show_slide_numbers?: boolean;
+  /**
+   * 严格数据模式：数字类内容缺出处 / 标 to-verify 时由 warning 升级为 error。
+   * playbook_id 为 innovation-competition 时默认开启。
+   */
+  strict_data?: boolean;
+}
+
+export interface ThemeOverride {
+  name?: string;
+  palette?: Partial<StylePack['palette']>;
+  typography?: Partial<
+    Pick<
+      StylePack['typography'],
+      | 'font_display'
+      | 'font_body'
+      | 'font_mono'
+      | 'pptx_font_title'
+      | 'pptx_font_body'
+      | 'pptx_font_mono'
+      | 'display_weight'
+      | 'display_tracking'
+      | 'body_line_height'
+    >
+  >;
 }
 
 export interface SlideDeckIR {

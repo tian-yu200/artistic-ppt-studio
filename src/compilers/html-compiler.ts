@@ -19,7 +19,11 @@ export function compileDeckToHtml(
   deck: SlideDeckIR,
   options: HtmlCompileOptions = {}
 ): string {
-  const activeStyle = getStylePack(deck.meta.style_id, deck.meta.accent_override);
+  const activeStyle = getStylePack(
+    deck.meta.style_id,
+    deck.meta.accent_override,
+    deck.meta.theme_override
+  );
   const hasMath = deck.slides.some(
     (s) =>
       Boolean(s.formula_block) ||

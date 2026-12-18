@@ -72,7 +72,7 @@ export function rebaseRelativeAssetPaths(node: unknown, baseDir: string): number
     const obj = node as Record<string, unknown>;
     for (const [key, value] of Object.entries(obj)) {
       if (
-        key === 'src' &&
+        (key === 'src' || key === 'poster') &&
         typeof value === 'string' &&
         value &&
         !NON_FILE_SRC.test(value) &&
@@ -97,4 +97,25 @@ export function readIrFile(file: string): any {
   const deck = parseIrText(fs.readFileSync(abs, 'utf-8'));
   rebaseRelativeAssetPaths(deck, path.dirname(abs));
   return deck;
+}
+
+/**
+ * 把外部主题 JSON（例如 UI UX Pro Max 导出的色板与字体搭配）合并到 IR meta 中。
+ * 既支持 { style_id?, accent_override?, theme_override: { palette, typography } }，
+ * 也支持直接传 { name?, palette?, typography? }。
+ */
+export function applyThemeFileToDeck(deck: any, themeFile: string): void {
+  const abs = path.resolve(themeFile);
+  const raw = parseIrText(fs.readFileSync(abs, 'utf-8'));
+  if (!deck.meta) deck.meta = {};
+  if (raw.style_id) deck.meta.style_id = raw.style_id;
+  if (raw.accent_override) deck.meta.accent_override = raw.accent_override;
+  const incoming = raw.theme_override ?? (raw.palette || raw.typography || raw.name ? raw : null);
+  if (!incoming) return;
+  const prev = deck.meta.theme_override || {};
+  deck.meta.theme_override = {
+    name: incoming.name ?? prev.name,
+    palette: { ...(prev.palette || {}), ...(incoming.palette || {}) },
+    typography: { ...(prev.typography || {}), ...(incoming.typography || {}) },
+  };
 }

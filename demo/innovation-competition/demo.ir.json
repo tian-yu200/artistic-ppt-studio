@@ -1,0 +1,356 @@
+{
+  "version": "3.0",
+  "meta": {
+    "title": "示例作品：动力电池包相变-液冷复合热管理",
+    "subtitle": "演示 deck：展示科创竞赛剧本、证据图版式与数据门禁。文中所有数字均为占位演示，非真实实测",
+    "author": "示例团队",
+    "date": "2026",
+    "brand_mark": "INNOVATION COMPETITION DEMO",
+    "style_id": "executive-consulting",
+    "playbook_id": "innovation-competition",
+    "locale": "zh-CN",
+    "show_slide_numbers": true
+  },
+  "slides": [
+    {
+      "id": "cup-01-cover",
+      "archetype": "cover-cinematic",
+      "eyebrow": "INNOVATION COMPETITION DEMO",
+      "title": "让电池包在**快充 3C** 下依然冷静",
+      "subtitle": "相变材料与液冷板复合的被动加主动热管理方案",
+      "media": {
+        "src": "art://executive-cobalt-horizon",
+        "caption": "DEMO DECK — 数据为演示占位"
+      },
+      "notes": "一句话：我们做了一个把相变材料和液冷板叠在一起的电池包热管理方案，快充时温升更低、均匀性更好。"
+    },
+    {
+      "id": "cup-02-urgency",
+      "archetype": "hero-metric",
+      "eyebrow": "01 // WHY NOW",
+      "title": "快充越快，热失控风险越近",
+      "hero_metric": {
+        "value": "45",
+        "unit": "℃",
+        "label": "锂电池安全工作温度上限（示例）",
+        "delta": "超过后容量衰减与副反应显著加速",
+        "description": "快充 3C 时模组局部热点极易越线，现有风冷方案难以兜住。",
+        "data_source": "演示占位：此处应填文献或标准条款，如 GB 38031-2025 对应条款",
+        "data_status": "cited"
+      },
+      "media": {
+        "src": "art://monolith-chiaroscuro",
+        "camera_mode": "vertical-slit"
+      }
+    },
+    {
+      "id": "cup-03-limits",
+      "archetype": "comparison-versus",
+      "eyebrow": "02 // STATE OF THE ART",
+      "title": "现有方案各有一块**明显短板**",
+      "items": [
+        {
+          "tag": "AIR COOLING / 风冷",
+          "title": "风冷：成本低，但散不动 3C",
+          "metric": "30.0 K",
+          "metric_source": "演示占位：台架实测，工况 3C 快充 / 25℃ 环境",
+          "metric_status": "estimated",
+          "body": "模组中心与边缘温差大，热点无法及时带走。"
+        },
+        {
+          "tag": "LIQUID PLATE / 液冷板",
+          "title": "液冷板：能散热，但能耗和重量上去了",
+          "metric": "22.0 K",
+          "metric_source": "演示占位：台架实测，工况同上",
+          "metric_status": "estimated",
+          "accent": true,
+          "body": "需要常开水泵，系统能耗与重量都增加。"
+        }
+      ],
+      "data_source": "演示占位：对比数据来自同一台架、同一工况"
+    },
+    {
+      "id": "cup-04-headtohead",
+      "archetype": "three-line-table",
+      "eyebrow": "03 // HEAD TO HEAD",
+      "title": "同一工况下，**本方案四项指标全面领先**",
+      "table": {
+        "caption": "表 1  三种方案在 3C 快充工况下的对比（示例）",
+        "headers": [
+          "指标",
+          "风冷",
+          "液冷板",
+          "本方案"
+        ],
+        "rows": [
+          [
+            "最高温升 (K)",
+            "30.0",
+            "22.0",
+            "13.2"
+          ],
+          [
+            "模组温差 (K)",
+            "8.5",
+            "4.1",
+            "2.3"
+          ],
+          [
+            "附加质量 (kg)",
+            "1.2",
+            "4.8",
+            "3.6"
+          ],
+          [
+            "泵耗占比 (%)",
+            "0",
+            "3.1",
+            "1.2"
+          ]
+        ],
+        "highlight_rows": [
+          0
+        ],
+        "align": [
+          "left",
+          "center",
+          "center",
+          "center"
+        ],
+        "data_source": "演示占位：同一台架、同一工况，n=3 取均值",
+        "data_status": "estimated"
+      }
+    },
+    {
+      "id": "cup-05-route",
+      "archetype": "architecture-flow",
+      "eyebrow": "04 // TECHNICAL ROUTE",
+      "title": "技术路线：**相变吸热 + 液冷兜底**",
+      "diagram": {
+        "layout": "pipeline",
+        "nodes": [
+          {
+            "id": "n1",
+            "label": "热源建模",
+            "sublabel": "3C 产热功率 · 单体 NTC 标定",
+            "layer": 1
+          },
+          {
+            "id": "n2",
+            "label": "相变层设计",
+            "sublabel": "相变点 42℃ · 潜热 180 kJ/kg",
+            "layer": 2,
+            "accent": true
+          },
+          {
+            "id": "n3",
+            "label": "液冷板耦合",
+            "sublabel": "流道 3 mm · 流量按温度分档",
+            "layer": 3,
+            "accent": true
+          },
+          {
+            "id": "n4",
+            "label": "台架验证",
+            "sublabel": "3C 快充循环 · 红外热像",
+            "layer": 4
+          }
+        ],
+        "edges": [
+          {
+            "from": "n1",
+            "to": "n2",
+            "label": "产热边界"
+          },
+          {
+            "from": "n2",
+            "to": "n3",
+            "label": "峰值削减"
+          },
+          {
+            "from": "n3",
+            "to": "n4",
+            "label": "样机"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cup-06-render",
+      "archetype": "evidence-figure",
+      "eyebrow": "05 // VISUAL PROOF",
+      "title": "样机已完成：**相变层与液冷板一体成型**",
+      "items": [
+        {
+          "title": "一体成型",
+          "body": "相变层夹在电芯与液冷板之间，不增加外形尺寸。"
+        },
+        {
+          "title": "可拆维护",
+          "body": "模组级快拆，单体更换不动液冷回路。"
+        }
+      ],
+      "figure": {
+        "src": "figures/render-demo.png",
+        "kind": "render",
+        "tool": "keyshot",
+        "figure_no": "图 1",
+        "caption": "样机四层爆炸结构示意：从上到下依次为上盖板、微流道液冷板、42℃ 复合相变层与电芯模组（演示示意资产，实际参赛请替换为 KeyShot 渲染图）",
+        "alt": "电池包样机四层爆炸结构示意图"
+      },
+      "data_source": "演示占位：样机三维结构设计参数（相变点 42℃ 复合配方）",
+      "data_status": "estimated"
+    },
+    {
+      "id": "cup-07-innovation",
+      "archetype": "bento-asymmetric-4",
+      "eyebrow": "06 // INNOVATION",
+      "title": "三个创新点",
+      "items": [
+        {
+          "tag": "创新点 1",
+          "title": "相变层与液冷板一体化",
+          "icon": "lucide/layers",
+          "body": "别人分开做，我们叠成一层。"
+        },
+        {
+          "tag": "创新点 2",
+          "title": "按温度分档的流量策略",
+          "icon": "lucide/gauge",
+          "body": "相变吸热期降泵速，省能耗。"
+        },
+        {
+          "tag": "创新点 3",
+          "title": "模组级快拆结构",
+          "icon": "lucide/wrench",
+          "body": "单体更换不动回路。"
+        },
+        {
+          "tag": "效果",
+          "title": "温升降低 56%",
+          "icon": "lucide/thermometer-snowflake",
+          "body": "同工况对风冷。"
+        }
+      ],
+      "data_source": "演示占位：同 表 1 / 图 2 的台架数据",
+      "data_status": "estimated"
+    },
+    {
+      "id": "cup-08-video",
+      "archetype": "evidence-figure",
+      "eyebrow": "07 // IN MOTION",
+      "title": "转台动画：**从外观到内部结构**",
+      "figure": {
+        "src": "figures/turntable-demo.mp4",
+        "poster": "figures/turntable-poster.png",
+        "kind": "video",
+        "tool": "keyshot",
+        "figure_no": "视频 1",
+        "caption": "样机四层爆炸装配与热流路径动态演示（内置视频嵌入演示资产，实际参赛可替换为 KeyShot 导出 H.264 mp4）",
+        "alt": "样机四层爆炸装配与热流动态演示视频"
+      }
+    },
+    {
+      "id": "cup-09-chart",
+      "archetype": "chart-spotlight",
+      "eyebrow": "08 // CYCLE TEST",
+      "title": "循环 200 次后，**温升仍稳定在 15 K 以内**",
+      "items": [
+        {
+          "title": "稳定性",
+          "body": "相变层无明显性能衰减（示例）。"
+        }
+      ],
+      "chart": {
+        "type": "line",
+        "unit": "K",
+        "categories": [
+          "1",
+          "50",
+          "100",
+          "150",
+          "200"
+        ],
+        "series": [
+          {
+            "name": "本方案最高温升",
+            "values": [
+              13.2,
+              13.5,
+              13.9,
+              14.3,
+              14.6
+            ]
+          }
+        ],
+        "callout": "循环 200 次，温升增幅 **1.4 K**",
+        "data_source": "演示占位：200 次 3C 快充循环台架记录",
+        "data_status": "estimated"
+      },
+      "data_source": "演示占位：200 次 3C 快充循环台架记录",
+      "data_status": "estimated"
+    },
+    {
+      "id": "cup-10-results",
+      "archetype": "evidence-figure",
+      "eyebrow": "09 // RESULTS",
+      "title": "3C 快充下，最高温升降低 **56%**",
+      "items": [
+        {
+          "title": "对风冷",
+          "metric": "-56%",
+          "body": "30.0 K → 13.2 K"
+        },
+        {
+          "title": "对液冷板",
+          "metric": "-40%",
+          "body": "22.0 K → 13.2 K"
+        }
+      ],
+      "figure": {
+        "src": "figures/temp-rise-demo.svg",
+        "kind": "chart",
+        "tool": "datawrapper",
+        "figure_no": "图 2",
+        "caption": "三种方案模组最高温升对比：本方案在同一工况下最低（示例数据）",
+        "data_source": "演示占位：同一台架同一工况，n=3 取均值",
+        "data_status": "estimated"
+      },
+      "data_source": "演示占位：同一台架 3C 快充温升对比测算，n=3 取均值",
+      "data_status": "estimated"
+    },
+    {
+      "id": "cup-11-impact",
+      "archetype": "roadmap-milestones",
+      "eyebrow": "10 // IMPACT",
+      "title": "落地路线",
+      "items": [
+        {
+          "tag": "2026 Q4",
+          "title": "样机定型",
+          "body": "完成台架验证与方案固化。"
+        },
+        {
+          "tag": "2027 Q1",
+          "title": "整包验证",
+          "body": "与合作企业开展整包热管理测试。"
+        },
+        {
+          "tag": "2027 Q2",
+          "title": "小批试制",
+          "body": "完成 10 套小批试制。"
+        }
+      ]
+    },
+    {
+      "id": "cup-12-closing",
+      "archetype": "closing-beacon",
+      "eyebrow": "THANK YOU",
+      "title": "把热量留在**该留的地方**",
+      "subtitle": "指导老师：示例 · 团队成员：示例",
+      "media": {
+        "src": "art://executive-green-port"
+      }
+    }
+  ]
+}

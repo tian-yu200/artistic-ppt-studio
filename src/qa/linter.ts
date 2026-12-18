@@ -20,6 +20,7 @@ import {
 } from '../utils/typography.js';
 import { compileDeckToHtml } from '../compilers/html-compiler.js';
 import { fillMissingSlideIds } from '../utils/ir-input.js';
+import { auditDeckEvidence } from './evidence-audit.js';
 
 const Ajv: any = (AjvPkg as any).default || AjvPkg;
 
@@ -104,7 +105,11 @@ export async function lintAndAutoHealDeck(
   }
 
   // 2. 色彩可读性与对比度审计
-  const style = getStylePack(deck.meta.style_id, deck.meta.accent_override);
+  const style = getStylePack(
+    deck.meta.style_id,
+    deck.meta.accent_override,
+    deck.meta.theme_override
+  );
   const bodyContrast = contrastRatio(style.palette.text_primary, style.palette.bg_primary);
   if (bodyContrast < 4.5) {
     issues.push({
@@ -230,6 +235,9 @@ export async function lintAndAutoHealDeck(
       });
     }
   });
+
+  // 3b. 证据与数据可信度门禁（数据出处 / 占位符 / 证据图文件 / 竞赛叙事结构）
+  issues.push(...auditDeckEvidence(deck));
 
   for (const [src, count] of mediaUsageCounts.entries()) {
     if (count >= 3) {

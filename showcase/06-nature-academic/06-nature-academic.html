@@ -1609,6 +1609,57 @@ body.headless-mode .viewport-shell {
   justify-content: center;
 }
 
+/* 25. Evidence Figure (渲染图 / 数据图 / 动画 / 视频证据页) */
+.figure-open-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 0.55fr 1.45fr;
+  gap: 52px;
+  min-height: 0;
+  align-items: stretch;
+}
+.figure-open-grid.figure-full-width { grid-template-columns: 1fr; }
+.figure-open-insights {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 24px;
+}
+.figure-column {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: 14px;
+}
+.figure-frame {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: var(--svg-subtle-bg);
+  border: 1px solid var(--border-color);
+}
+.figure-media {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.figure-missing {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+.figure-caption {
+  font-size: 16.5px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
 /* 17. Chiaroscuro Versus */
 .chiaroscuro-versus {
   flex: 1;
@@ -2049,7 +2100,7 @@ body.headless-mode .laser-dot {
             <h1 class="editorial-bleed-title" style="font-size:50px" data-pptx-text="1" data-pptx-role="title" data-parallax="fg">NeuroSym-World：将<span class="hl-accent" data-hl="1" style="white-space:nowrap">哈⁠密顿守⁠恒⁠律</span>嵌⁠入百亿参⁠数视⁠频世⁠界⁠模⁠型</h1>
             <div class="cover-v2-offgrid-line" data-pptx-rule="1"></div>
             <p class="cover-editorial-sub" data-pptx-text="1" data-pptx-role="subtitle">突⁠破纯数⁠据驱⁠动扩⁠散模⁠型在长时⁠程交⁠互中⁠的“动⁠量凭⁠空创生与几⁠何穿⁠透幻⁠觉⁠”⁠，首⁠次实⁠现 60 秒刚柔耦⁠合场⁠景零能⁠量发⁠散⁠预⁠测⁠。</p>
-            <div class="cover-editorial-meta" data-pptx-text="1" data-pptx-role="caption">林知远, 陈沐阳, Prof. H. Vance · 清华大学交叉信息院 &amp; MIT CSAIL  —  NATURE MACHINE INTELLIGENCE // ORAL 2026</div>
+            <div class="cover-editorial-meta" data-pptx-text="1" data-pptx-role="caption">示例研究团队 · 物理智能与世界模型实验室（学术排版演示）  —  NATURE MACHINE INTELLIGENCE // ORAL 2026</div>
           </div>
           <div class="portal-right-caption" data-pptx-morph-box="1" data-box-kind="caption-pill"><span data-pptx-text="1" data-pptx-role="caption">Fig 1. Phase-Space Damped Harmonic Trajectory Convergence</span></div>
         </div>
@@ -2232,64 +2283,64 @@ body.headless-mode .laser-dot {
         <g data-diagram-node="1">
           <rect data-node-card="1" x="40" y="165" width="349.5" height="230" rx="6" fill="#FFFFFF" style="fill:var(--surface-solid);stroke:var(--border-solid)" stroke="#D1D5DB" stroke-width="1.3"/>
           <rect data-node-bar="1" x="40" y="165" width="349.5" height="4" fill="#5B6472" style="fill:var(--text-muted)"/>
-          <text data-node-tag="1" x="62" y="199" fill="#5B6472" style="fill:var(--text-muted)" font-family="Consolas, monospace" font-size="13" font-weight="700" letter-spacing="1.2">STAGE 01</text>
+          <text data-node-tag="1" x="62" y="199" fill="#5B6472" style="fill:var(--text-muted)" font-family="Consolas, monospace" font-size="14" font-weight="700" letter-spacing="1.2">STAGE 01</text>
           <circle data-node-dot="1" cx="365.5" cy="194" r="4.5" fill="#D1D5DB" style="fill:var(--border-solid)"/>
           <line data-node-divider="1" x1="62" y1="213" x2="367.5" y2="213" stroke="rgba(17, 24, 39, 0.08)" style="stroke:var(--border-color)" stroke-width="1"/>
           <text data-node-title="1" x="62" y="263" fill="#111827" style="fill:var(--text-primary)" font-family="'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei UI', sans-serif" font-size="20" font-weight="700">多视角 RGB-D 观测流</text>
           <rect data-node-sub-bg="1" x="60" y="329" width="309.5" height="44" rx="4" fill="#1D4ED8" style="fill:var(--accent)" fill-opacity="0.05"/>
-                 <text data-node-sub="1" x="72" y="356" fill="#374151" style="fill:var(--text-secondary)" font-family="Consolas, monospace" font-size="13.5" font-weight="600">SE(3) 等变特征 ∈ R^{K×256}</text>
+                 <text data-node-sub="1" x="72" y="356" fill="#374151" style="fill:var(--text-secondary)" font-family="Consolas, monospace" font-size="14.5" font-weight="600">SE(3) 等变特征 ∈ R^{K×256}</text>
         </g>
       
         <g data-diagram-node="1">
           <rect data-node-card="1" x="443.5" y="165" width="349.5" height="230" rx="6" fill="#FFFFFF" style="fill:var(--surface-solid);stroke:var(--accent)" stroke="#1D4ED8" stroke-width="2"/>
           <rect data-node-bar="1" x="443.5" y="165" width="349.5" height="4" fill="#1D4ED8" style="fill:var(--accent)"/>
-          <text data-node-tag="1" x="465.5" y="199" fill="#1D4ED8" style="fill:var(--accent)" font-family="Consolas, monospace" font-size="13" font-weight="700" letter-spacing="1.2">STAGE 02</text>
+          <text data-node-tag="1" x="465.5" y="199" fill="#1D4ED8" style="fill:var(--accent)" font-family="Consolas, monospace" font-size="14" font-weight="700" letter-spacing="1.2">STAGE 02</text>
           <circle data-node-dot="1" cx="769" cy="194" r="4.5" fill="#1D4ED8" style="fill:var(--accent)"/>
           <line data-node-divider="1" x1="465.5" y1="213" x2="771" y2="213" stroke="rgba(17, 24, 39, 0.08)" style="stroke:var(--border-color)" stroke-width="1"/>
           <text data-node-title="1" x="465.5" y="263" fill="#111827" style="fill:var(--text-primary)" font-family="'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei UI', sans-serif" font-size="20" font-weight="700">对象符号槽编码器</text>
           <rect data-node-sub-bg="1" x="463.5" y="329" width="309.5" height="44" rx="4" fill="#1D4ED8" style="fill:var(--accent)" fill-opacity="0.1"/>
-                 <text data-node-sub="1" x="475.5" y="356" fill="#1D4ED8" style="fill:var(--accent)" font-family="Consolas, monospace" font-size="13.5" font-weight="600">解耦相空间 (q_t, p_t, M^{-1})</text>
+                 <text data-node-sub="1" x="475.5" y="356" fill="#1D4ED8" style="fill:var(--accent)" font-family="Consolas, monospace" font-size="14.5" font-weight="600">解耦相空间 (q_t, p_t, M^{-1})</text>
         </g>
       
         <g data-diagram-node="1">
           <rect data-node-card="1" x="847" y="165" width="349.5" height="230" rx="6" fill="#FFFFFF" style="fill:var(--surface-solid);stroke:var(--accent)" stroke="#1D4ED8" stroke-width="2"/>
           <rect data-node-bar="1" x="847" y="165" width="349.5" height="4" fill="#1D4ED8" style="fill:var(--accent)"/>
-          <text data-node-tag="1" x="869" y="199" fill="#1D4ED8" style="fill:var(--accent)" font-family="Consolas, monospace" font-size="13" font-weight="700" letter-spacing="1.2">STAGE 03</text>
+          <text data-node-tag="1" x="869" y="199" fill="#1D4ED8" style="fill:var(--accent)" font-family="Consolas, monospace" font-size="14" font-weight="700" letter-spacing="1.2">STAGE 03</text>
           <circle data-node-dot="1" cx="1172.5" cy="194" r="4.5" fill="#1D4ED8" style="fill:var(--accent)"/>
           <line data-node-divider="1" x1="869" y1="213" x2="1174.5" y2="213" stroke="rgba(17, 24, 39, 0.08)" style="stroke:var(--border-color)" stroke-width="1"/>
           <text data-node-title="1" x="869" y="263" fill="#111827" style="fill:var(--text-primary)" font-family="'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei UI', sans-serif" font-size="20" font-weight="700">二阶蛙跳辛积分核</text>
           <rect data-node-sub-bg="1" x="867" y="329" width="309.5" height="44" rx="4" fill="#1D4ED8" style="fill:var(--accent)" fill-opacity="0.1"/>
-                 <text data-node-sub="1" x="879" y="356" fill="#1D4ED8" style="fill:var(--accent)" font-family="Consolas, monospace" font-size="13.5" font-weight="600">Δt=16ms 守恒场 (J-R)∇H_θ</text>
+                 <text data-node-sub="1" x="879" y="356" fill="#1D4ED8" style="fill:var(--accent)" font-family="Consolas, monospace" font-size="14.5" font-weight="600">Δt=16ms 守恒场 (J-R)∇H_θ</text>
         </g>
       
         <g data-diagram-node="1">
           <rect data-node-card="1" x="1250.5" y="165" width="349.5" height="230" rx="6" fill="#FFFFFF" style="fill:var(--surface-solid);stroke:var(--border-solid)" stroke="#D1D5DB" stroke-width="1.3"/>
           <rect data-node-bar="1" x="1250.5" y="165" width="349.5" height="4" fill="#5B6472" style="fill:var(--text-muted)"/>
-          <text data-node-tag="1" x="1272.5" y="199" fill="#5B6472" style="fill:var(--text-muted)" font-family="Consolas, monospace" font-size="13" font-weight="700" letter-spacing="1.2">STAGE 04</text>
+          <text data-node-tag="1" x="1272.5" y="199" fill="#5B6472" style="fill:var(--text-muted)" font-family="Consolas, monospace" font-size="14" font-weight="700" letter-spacing="1.2">STAGE 04</text>
           <circle data-node-dot="1" cx="1576" cy="194" r="4.5" fill="#D1D5DB" style="fill:var(--border-solid)"/>
           <line data-node-divider="1" x1="1272.5" y1="213" x2="1578" y2="213" stroke="rgba(17, 24, 39, 0.08)" style="stroke:var(--border-color)" stroke-width="1"/>
           <text data-node-title="1" x="1272.5" y="263" fill="#111827" style="fill:var(--text-primary)" font-family="'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei UI', sans-serif" font-size="20" font-weight="700">4D 高斯溅射解码器</text>
           <rect data-node-sub-bg="1" x="1270.5" y="329" width="309.5" height="44" rx="4" fill="#1D4ED8" style="fill:var(--accent)" fill-opacity="0.05"/>
-                 <text data-node-sub="1" x="1282.5" y="356" fill="#374151" style="fill:var(--text-secondary)" font-family="Consolas, monospace" font-size="13.5" font-weight="600">可微多视角物理一致重渲染</text>
+                 <text data-node-sub="1" x="1282.5" y="356" fill="#374151" style="fill:var(--text-secondary)" font-family="Consolas, monospace" font-size="14.5" font-weight="600">可微多视角物理一致重渲染</text>
         </g>
       
     
         <g>
-          <line data-diagram-leader="1" data-x1="415" data-y1="151" data-x2="415" data-y2="276" x1="415" y1="151" x2="415" y2="276" stroke="#1D4ED8" style="stroke:var(--accent)" stroke-opacity="0.45" stroke-width="1.2" stroke-dasharray="3 3"/>
-          <rect data-diagram-pill="1" data-pill-text="Slot Attn" x="371.5" y="127" width="87" height="24" rx="12" fill="#FCFDFE" style="fill:var(--bg-primary);stroke:var(--border-solid)" stroke="#D1D5DB" stroke-width="1.2"/>
-          <text x="415" y="143.5" text-anchor="middle" fill="#111827" style="fill:var(--text-primary)" font-family="Consolas, monospace" font-size="12.5" font-weight="600">Slot Attn</text>
+          <line data-diagram-leader="1" data-x1="415" data-y1="152" data-x2="415" data-y2="276" x1="415" y1="152" x2="415" y2="276" stroke="#1D4ED8" style="stroke:var(--accent)" stroke-opacity="0.45" stroke-width="1.2" stroke-dasharray="3 3"/>
+          <rect data-diagram-pill="1" data-pill-text="Slot Attn" x="368.5" y="126" width="93" height="26" rx="12" fill="#FCFDFE" style="fill:var(--bg-primary);stroke:var(--border-solid)" stroke="#D1D5DB" stroke-width="1.2"/>
+          <text x="415" y="144" text-anchor="middle" fill="#111827" style="fill:var(--text-primary)" font-family="Consolas, monospace" font-size="14" font-weight="600">Slot Attn</text>
         </g>
       
         <g>
-          <line data-diagram-leader="1" data-x1="818" data-y1="151" data-x2="818" data-y2="276" x1="818" y1="151" x2="818" y2="276" stroke="#1D4ED8" style="stroke:var(--accent)" stroke-opacity="0.45" stroke-width="1.2" stroke-dasharray="3 3"/>
-          <rect data-diagram-pill="1" data-pill-text="Latent ODE" x="769" y="127" width="98" height="24" rx="12" fill="#FCFDFE" style="fill:var(--bg-primary);stroke:var(--border-solid)" stroke="#D1D5DB" stroke-width="1.2"/>
-          <text x="818" y="143.5" text-anchor="middle" fill="#111827" style="fill:var(--text-primary)" font-family="Consolas, monospace" font-size="12.5" font-weight="600">Latent ODE</text>
+          <line data-diagram-leader="1" data-x1="818" data-y1="152" data-x2="818" data-y2="276" x1="818" y1="152" x2="818" y2="276" stroke="#1D4ED8" style="stroke:var(--accent)" stroke-opacity="0.45" stroke-width="1.2" stroke-dasharray="3 3"/>
+          <rect data-diagram-pill="1" data-pill-text="Latent ODE" x="766" y="126" width="104" height="26" rx="12" fill="#FCFDFE" style="fill:var(--bg-primary);stroke:var(--border-solid)" stroke="#D1D5DB" stroke-width="1.2"/>
+          <text x="818" y="144" text-anchor="middle" fill="#111827" style="fill:var(--text-primary)" font-family="Consolas, monospace" font-size="14" font-weight="600">Latent ODE</text>
         </g>
       
         <g>
-          <line data-diagram-leader="1" data-x1="1222" data-y1="151" data-x2="1222" data-y2="276" x1="1222" y1="151" x2="1222" y2="276" stroke="#1D4ED8" style="stroke:var(--accent)" stroke-opacity="0.45" stroke-width="1.2" stroke-dasharray="3 3"/>
-          <rect data-diagram-pill="1" data-pill-text="4D-GS" x="1190" y="127" width="64" height="24" rx="12" fill="#FCFDFE" style="fill:var(--bg-primary);stroke:var(--border-solid)" stroke="#D1D5DB" stroke-width="1.2"/>
-          <text x="1222" y="143.5" text-anchor="middle" fill="#111827" style="fill:var(--text-primary)" font-family="Consolas, monospace" font-size="12.5" font-weight="600">4D-GS</text>
+          <line data-diagram-leader="1" data-x1="1222" data-y1="152" data-x2="1222" data-y2="276" x1="1222" y1="152" x2="1222" y2="276" stroke="#1D4ED8" style="stroke:var(--accent)" stroke-opacity="0.45" stroke-width="1.2" stroke-dasharray="3 3"/>
+          <rect data-diagram-pill="1" data-pill-text="4D-GS" x="1188" y="126" width="68" height="26" rx="12" fill="#FCFDFE" style="fill:var(--bg-primary);stroke:var(--border-solid)" stroke="#D1D5DB" stroke-width="1.2"/>
+          <text x="1222" y="144" text-anchor="middle" fill="#111827" style="fill:var(--text-primary)" font-family="Consolas, monospace" font-size="14" font-weight="600">4D-GS</text>
         </g>
       
   </svg>
@@ -2521,10 +2572,10 @@ body.headless-mode .laser-dot {
           <div class="closing-open-meta" data-pptx-border-host="1" data-stagger="3">
                   <div class="closing-meta-col">
                         <span class="plinth-num" data-pptx-text="1" data-pptx-role="eyebrow">OPEN REPOSITORY</span>
-                        <span class="closing-meta-val" data-pptx-text="1" data-pptx-role="body">github.com/neurosym-world/core</span>
+                        <span class="closing-meta-val" data-pptx-text="1" data-pptx-role="body">example.com/neurosym-world/code</span>
                       </div><div class="closing-meta-col">
                         <span class="plinth-num" data-pptx-text="1" data-pptx-role="eyebrow">PROJECT PAGE</span>
-                        <span class="closing-meta-val" data-pptx-text="1" data-pptx-role="body">neurosym-world.csail.mit.edu</span>
+                        <span class="closing-meta-val" data-pptx-text="1" data-pptx-role="body">neurosym-world.example.edu</span>
                       </div>
                 </div>
         </div>

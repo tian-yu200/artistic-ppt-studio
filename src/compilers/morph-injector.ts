@@ -18,6 +18,8 @@ export interface OmmlReplacementSpec {
 export interface MorphInjectorOptions {
   chartMetas?: ChartEnhancementMeta[];
   ommlReplacements?: Map<number, OmmlReplacementSpec[]>;
+  /** 证据图里的 SVG 在浏览器端渲染的 2x 透明 PNG 兜底，用来替换 PptxGenJS 写入的 IMG_BROKEN 占位图 */
+  svgFallbackPngs?: Map<number, Buffer[]>;
 }
 
 export interface PptxAuditSummary {
@@ -47,8 +49,11 @@ function injectTransitionIntoSlideXml(xml: string, transitionBlock: string): str
   let cleaned = xml.replace(/<p:transition\b[^>]*\/>/g, '');
   cleaned = cleaned.replace(/<p:transition\b[^>]*>[\s\S]*?<\/p:transition>/g, '');
 
-  const timingIdx = cleaned.indexOf('<p:timing');
-  const extIdx = cleaned.indexOf('<p:extLst');
+  // 仅在 </p:cSld> 之后搜索根级 <p:timing> / <p:extLst>，避免误命中表格或图表 <p:nvPr><p:extLst>
+  const cSldEndIdx = cleaned.lastIndexOf('</p:cSld>');
+  const searchStart = cSldEndIdx !== -1 ? cSldEndIdx + '</p:cSld>'.length : 0;
+  const timingIdx = cleaned.indexOf('<p:timing', searchStart);
+  const extIdx = cleaned.indexOf('<p:extLst', searchStart);
   const endSldIdx = cleaned.lastIndexOf('</p:sld>');
 
   let insertPos = endSldIdx;
@@ -95,6 +100,88 @@ function ensureCjkKinsokuProps(slideXml: string): string {
     if (/\beaLnBrk=/.test(attrs)) return full;
     return `<a:pPr${attrs} eaLnBrk="1" hangingPunct="1"${selfClose}>`;
   });
+}
+
+/**
+ * 修复 PptxGenJS 在混排表格、媒体与普通形状时产生的同页重复 <p:cNvPr id="...">，
+ * 确保单页内所有对象 ID 严格为正整数且唯一，优先保留根级 spTree (id=1) 与 !! Morph 锚点的原始 ID。
+ */
+export function deduplicateSlideShapeIds(slideXml: string): string {
+  const tagRe = /<p:cNvPr\b[^>]*>/g;
+  interface CnvMatch {
+    index: number;
+    length: number;
+    raw: string;
+    id: number | null;
+    isBang: boolean;
+  }
+  const matches: CnvMatch[] = [];
+  let maxId = 1;
+  let m: RegExpExecArray | null;
+  while ((m = tagRe.exec(slideXml)) !== null) {
+    const raw = m[0];
+    const idStr = raw.match(/\bid="(-?\d+)"/)?.[1];
+    const parsed = idStr !== undefined ? Number(idStr) : NaN;
+    const id = Number.isInteger(parsed) && parsed > 0 ? parsed : null;
+    if (id !== null && id > maxId) maxId = id;
+    const name = raw.match(/\bname="([^"]*)"/)?.[1] || '';
+    matches.push({
+      index: m.index,
+      length: raw.length,
+      raw,
+      id,
+      isBang: name.startsWith('!!'),
+    });
+  }
+  if (matches.length <= 1) return slideXml;
+
+  const usedIds = new Set<number>();
+  const keepIndices = new Set<number>();
+
+  // 第 0 个节点通常为根级 <p:nvGrpSpPr><p:cNvPr id="1" name=""/>，优先保留
+  if (matches[0].id !== null) {
+    usedIds.add(matches[0].id);
+    keepIndices.add(0);
+  }
+  // 其次优先保留 !! Morph 锚点对象的合法未冲突 ID
+  for (let i = 1; i < matches.length; i++) {
+    const item = matches[i];
+    if (item.isBang && item.id !== null && !usedIds.has(item.id)) {
+      usedIds.add(item.id);
+      keepIndices.add(i);
+    }
+  }
+  // 其余对象按出现顺序保留首次出现的 ID，重复或无效的重新分配
+  const assignedNewId = new Map<number, number>();
+  for (let i = 0; i < matches.length; i++) {
+    if (keepIndices.has(i)) continue;
+    const item = matches[i];
+    if (item.id !== null && !usedIds.has(item.id)) {
+      usedIds.add(item.id);
+    } else {
+      maxId += 1;
+      usedIds.add(maxId);
+      assignedNewId.set(i, maxId);
+    }
+  }
+
+  if (assignedNewId.size === 0) return slideXml;
+
+  let out = '';
+  let cursor = 0;
+  for (let i = 0; i < matches.length; i++) {
+    const newId = assignedNewId.get(i);
+    if (newId === undefined) continue;
+    const item = matches[i];
+    out += slideXml.slice(cursor, item.index);
+    const updatedTag = /\bid="[^"]*"/.test(item.raw)
+      ? item.raw.replace(/\bid="[^"]*"/, `id="${newId}"`)
+      : item.raw.replace(/^<p:cNvPr\b/, `<p:cNvPr id="${newId}"`);
+    out += updatedTag;
+    cursor = item.index + item.length;
+  }
+  out += slideXml.slice(cursor);
+  return out;
 }
 
 function replaceFormulaPicsWithOmml(
@@ -191,6 +278,27 @@ export async function injectMorphTransitionsAndAudit(
     if (ommlSpecs && ommlSpecs.length > 0) {
       xml = replaceFormulaPicsWithOmml(xml, ommlSpecs);
     }
+    xml = deduplicateSlideShapeIds(xml);
+
+    const svgPngs = options.svgFallbackPngs?.get(i);
+    if (svgPngs && svgPngs.length > 0) {
+      const relPath = `ppt/slides/_rels/slide${i + 1}.xml.rels`;
+      const relXml = await zip.file(relPath)?.async('string');
+      if (relXml) {
+        let svgIdx = 0;
+        for (const pic of xml.matchAll(/<p:pic>[\s\S]*?<\/p:pic>/g)) {
+          if (!pic[0].includes('svgBlip')) continue;
+          const rid = pic[0].match(/<a:blip\b[^>]*r:embed="(rId\d+)"/)?.[1];
+          const pngBuf = svgPngs[svgIdx++];
+          if (!rid || !pngBuf) continue;
+          const target = relXml.match(new RegExp(`Id="${rid}"[^>]*Target="([^"]+)"`))?.[1];
+          if (!target) continue;
+          const mediaPath = `ppt/${target.replace(/^(\.\.\/)+/, '')}`;
+          if (zip.file(mediaPath)) zip.file(mediaPath, pngBuf);
+        }
+      }
+    }
+
     slideXmls.push(xml);
     bangSets.push(extractBangObjectNames(xml));
   }

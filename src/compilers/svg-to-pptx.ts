@@ -1,13 +1,15 @@
 /**
  * SVG-to-PPTX 原生矢量编译引擎 (OpenXML / PptxGenJS custGeom & prstGeom)
  * 职责：
- * 1. 解析 ICON_PATHS 内全部 SVG 基本图元（rect/circle/ellipse/line/polyline/polygon/path）
- *    并从 24x24 viewBox 等比映射到舞台像素包围盒再转为 PowerPoint 英寸坐标系；
- * 2. 完整支持 SVG Path 全部指令（M/L/H/V/C/S/Q/T/A/Z 大小写），其中椭圆弧 A/a 按 W3C SVG 1.1
+ * 1. 解析内置与外部 12,027 图标库内的 SVG 基本图元（rect/circle/ellipse/line/polyline/polygon/path），
+ *    支持任意 viewBox 等比映射到舞台像素包围盒并转为 PowerPoint 英寸坐标系；
+ * 2. 支持逐元素 stroke / fill / both 混合渲染与透明度（如 phosphor-duotone opacity="0.2"），
+ *    复合填充路径自动合并至同一 custGeom 保留镂空内孔，无边框形状显式使用 NO_LINE 规避 PptxGenJS 333333 黑边陷阱；
+ * 3. 完整支持 SVG Path 全部指令（M/L/H/V/C/S/Q/T/A/Z 大小写），其中椭圆弧 A/a 按 W3C SVG 1.1
  *    Appendix F.6.5/F.6.6 规范精确切分为 <= 90° 的三次贝塞尔段；
- * 3. 支持架构图/连接线三次贝塞尔边（addCubicBezierEdgeToSlide）输出原生可编辑 custGeom。
+ * 4. 支持架构图/连接线三次贝塞尔边（addCubicBezierEdgeToSlide）输出原生可编辑 custGeom。
  */
-import { ICON_PATHS, resolveIconKey } from '../engine/icons.js';
+import { resolveIconAsset, type IconPaintMode } from '../engine/icons.js';
 
 export const STAGE_W = 1920;
 export const STAGE_H = 1080;
@@ -16,6 +18,9 @@ export const PPT_H_IN = 7.5;
 
 /** 防止 PowerPoint/OpenXML <a:path w="0"> 或 <a:path h="0"> 退化的最小形状尺寸（英寸） */
 const MIN_SHAPE_IN = 0.02;
+
+/** 显式无边框常量，防止 PptxGenJS 将 line:{width:0} 退化为默认 1pt #333333 黑框 */
+const NO_LINE = { type: 'none' as const };
 
 export const pxToInX = (px: number): number =>
   Number(((px / STAGE_W) * PPT_W_IN).toFixed(4));
@@ -121,16 +126,6 @@ function normalizeInchBox(
 
 function clamp(val: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, val));
-}
-
-function parseSvgAttributes(attrStr: string): Record<string, string> {
-  const attrs: Record<string, string> = {};
-  const attrRe = /([a-zA-Z_:][\w:.-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
-  let match: RegExpExecArray | null;
-  while ((match = attrRe.exec(attrStr)) !== null) {
-    attrs[match[1].toLowerCase()] = match[2] ?? match[3] ?? '';
-  }
-  return attrs;
 }
 
 function parseAttrNumber(attrs: Record<string, string>, key: string, fallback = 0): number {
@@ -601,27 +596,60 @@ function parseSvgPathData(d: string): SvgSubpath[] {
   return subpaths;
 }
 
+interface ShapePaintOptions {
+  fill?: { color: string; transparency?: number };
+  line: { color: string; width: number; transparency?: number } | typeof NO_LINE;
+}
+
+function buildShapePaintOptions(
+  mode: IconPaintMode,
+  safeHex: string,
+  swPt: number,
+  fillOpacity: number,
+  strokeOpacity: number
+): ShapePaintOptions {
+  const opts: ShapePaintOptions = {
+    line: NO_LINE,
+  };
+
+  if (mode === 'fill' || mode === 'both') {
+    const fillTrans = Math.round((1 - clamp(fillOpacity, 0, 1)) * 100);
+    opts.fill =
+      fillTrans > 0
+        ? { color: safeHex, transparency: clamp(fillTrans, 0, 99) }
+        : { color: safeHex };
+  }
+
+  if (mode === 'stroke' || mode === 'both') {
+    const strokeTrans = Math.round((1 - clamp(strokeOpacity, 0, 1)) * 100);
+    opts.line =
+      strokeTrans > 0
+        ? { color: safeHex, width: swPt, transparency: clamp(strokeTrans, 0, 99) }
+        : { color: safeHex, width: swPt };
+  }
+
+  return opts;
+}
+
 /**
- * 将单个 SVG 子路径转换为独立原生 custGeom 形状并添加到幻灯片
+ * 将单个或一组 SVG 子路径转换为原生 custGeom 形状并添加到幻灯片。
+ * 对实心填充路径合并全部子路径至同一 <a:path>，确保镂空内孔洞在 PowerPoint 中正确保留。
  */
-function emitSubpathToSlide(
+function emitSubpathsToSlide(
   pres: any,
   pSlide: any,
-  subpath: SvgSubpath,
+  subpaths: SvgSubpath[],
   mapXIn: (vx: number) => number,
   mapYIn: (vy: number) => number,
-  strokeHex: string,
-  strokeWidthPt: number
+  paintOpts: ShapePaintOptions
 ): boolean {
-  if (subpath.segments.length === 0) return false;
+  const validSubpaths = subpaths.filter((s) => s.segments.length > 0);
+  if (validSubpaths.length === 0) return false;
 
-  const startInX = mapXIn(subpath.startX);
-  const startInY = mapYIn(subpath.startY);
-
-  let minX = startInX;
-  let maxX = startInX;
-  let minY = startInY;
-  let maxY = startInY;
+  let minX = Number.POSITIVE_INFINITY;
+  let maxX = Number.NEGATIVE_INFINITY;
+  let minY = Number.POSITIVE_INFINITY;
+  let maxY = Number.NEGATIVE_INFINITY;
 
   const expandBounds = (xIn: number, yIn: number) => {
     if (xIn < minX) minX = xIn;
@@ -635,88 +663,110 @@ function emitSubpathToSlide(
     | { kind: 'cubic'; x1: number; y1: number; x2: number; y2: number; x: number; y: number }
     | { kind: 'quad'; x1: number; y1: number; x: number; y: number };
 
-  const mappedSegs: MappedSeg[] = subpath.segments.map((seg) => {
-    if (seg.kind === 'line') {
-      const x = mapXIn(seg.x);
-      const y = mapYIn(seg.y);
-      expandBounds(x, y);
-      return { kind: 'line', x, y };
-    }
-    if (seg.kind === 'cubic') {
+  const mappedSubs = validSubpaths.map((subpath) => {
+    const startInX = mapXIn(subpath.startX);
+    const startInY = mapYIn(subpath.startY);
+    expandBounds(startInX, startInY);
+
+    const mappedSegs: MappedSeg[] = subpath.segments.map((seg) => {
+      if (seg.kind === 'line') {
+        const x = mapXIn(seg.x);
+        const y = mapYIn(seg.y);
+        expandBounds(x, y);
+        return { kind: 'line', x, y };
+      }
+      if (seg.kind === 'cubic') {
+        const x1 = mapXIn(seg.x1);
+        const y1 = mapYIn(seg.y1);
+        const x2 = mapXIn(seg.x2);
+        const y2 = mapYIn(seg.y2);
+        const x = mapXIn(seg.x);
+        const y = mapYIn(seg.y);
+        expandBounds(x1, y1);
+        expandBounds(x2, y2);
+        expandBounds(x, y);
+        return { kind: 'cubic', x1, y1, x2, y2, x, y };
+      }
       const x1 = mapXIn(seg.x1);
       const y1 = mapYIn(seg.y1);
-      const x2 = mapXIn(seg.x2);
-      const y2 = mapYIn(seg.y2);
       const x = mapXIn(seg.x);
       const y = mapYIn(seg.y);
       expandBounds(x1, y1);
-      expandBounds(x2, y2);
       expandBounds(x, y);
-      return { kind: 'cubic', x1, y1, x2, y2, x, y };
-    }
-    const x1 = mapXIn(seg.x1);
-    const y1 = mapYIn(seg.y1);
-    const x = mapXIn(seg.x);
-    const y = mapYIn(seg.y);
-    expandBounds(x1, y1);
-    expandBounds(x, y);
-    return { kind: 'quad', x1, y1, x, y };
+      return { kind: 'quad', x1, y1, x, y };
+    });
+
+    return {
+      startInX,
+      startInY,
+      mappedSegs,
+      closed: subpath.closed,
+    };
   });
+
+  if (!Number.isFinite(minX) || !Number.isFinite(minY)) return false;
 
   const box = normalizeInchBox(minX, maxX, minY, maxY);
   const relX = (ax: number): number => clamp(roundIn(ax - box.x), 0, box.w);
   const relY = (ay: number): number => clamp(roundIn(ay - box.y), 0, box.h);
 
-  const points: PptxPoint[] = [
-    { moveTo: true, x: relX(startInX), y: relY(startInY) },
-  ];
+  const points: PptxPoint[] = [];
 
-  for (const seg of mappedSegs) {
-    if (seg.kind === 'line') {
-      points.push({ x: relX(seg.x), y: relY(seg.y) });
-    } else if (seg.kind === 'cubic') {
-      points.push({
-        x: relX(seg.x),
-        y: relY(seg.y),
-        curve: {
-          type: 'cubic',
-          x1: relX(seg.x1),
-          y1: relY(seg.y1),
-          x2: relX(seg.x2),
-          y2: relY(seg.y2),
-        },
-      });
-    } else {
-      points.push({
-        x: relX(seg.x),
-        y: relY(seg.y),
-        curve: {
-          type: 'quadratic',
-          x1: relX(seg.x1),
-          y1: relY(seg.y1),
-        },
-      });
+  for (const sub of mappedSubs) {
+    points.push({ moveTo: true, x: relX(sub.startInX), y: relY(sub.startInY) });
+
+    for (const seg of sub.mappedSegs) {
+      if (seg.kind === 'line') {
+        points.push({ x: relX(seg.x), y: relY(seg.y) });
+      } else if (seg.kind === 'cubic') {
+        points.push({
+          x: relX(seg.x),
+          y: relY(seg.y),
+          curve: {
+            type: 'cubic',
+            x1: relX(seg.x1),
+            y1: relY(seg.y1),
+            x2: relX(seg.x2),
+            y2: relY(seg.y2),
+          },
+        });
+      } else {
+        points.push({
+          x: relX(seg.x),
+          y: relY(seg.y),
+          curve: {
+            type: 'quadratic',
+            x1: relX(seg.x1),
+            y1: relY(seg.y1),
+          },
+        });
+      }
+    }
+
+    if (sub.closed) {
+      points.push({ close: true });
     }
   }
 
-  if (subpath.closed) {
-    points.push({ close: true });
-  }
-
-  // 不传 fill 以确保 PptxGenJS 生成标准 <a:noFill/>，避免闭合路径产生默认实体填充
-  pSlide.addShape(pres.ShapeType.custGeom, {
+  // 仅在 paintOpts 含有 fill 时传 fill（纯描边路径省略 fill 以生成 <a:noFill/>；纯填充传 NO_LINE 规避 333333 黑边）
+  const shapeOpts: Record<string, any> = {
     x: box.x,
     y: box.y,
     w: box.w,
     h: box.h,
-    line: { color: strokeHex, width: strokeWidthPt },
+    line: paintOpts.line,
     points,
-  });
+  };
+  if (paintOpts.fill) {
+    shapeOpts.fill = paintOpts.fill;
+  }
+
+  pSlide.addShape(pres.ShapeType.custGeom, shapeOpts);
   return true;
 }
 
 /**
- * 将 ICON_PATHS 内的线性矢量图标按原生 PowerPoint 形状（ellipse/rect/roundRect/custGeom）添加到幻灯片
+ * 将内置或外部 SVG 图标库（12,027 图标）按原生 PowerPoint 形状（ellipse/rect/roundRect/custGeom）添加到幻灯片
  * @returns 成功添加到 pSlide 的原生形状数量
  */
 export function addSvgIconToSlide(
@@ -727,11 +777,8 @@ export function addSvgIconToSlide(
   strokeHex: string,
   strokeWidthPt?: number
 ): number {
-  const resolved = resolveIconKey(iconName);
-  if (!resolved) return 0;
-
-  const innerSvg = ICON_PATHS[resolved];
-  if (!innerSvg) return 0;
+  const asset = resolveIconAsset(iconName);
+  if (!asset || asset.elements.length === 0) return 0;
 
   if (
     !boxPx ||
@@ -745,31 +792,38 @@ export function addSvgIconToSlide(
     return 0;
   }
 
-  // 从 24×24 viewBox 等比居中映射到目标像素框
-  const scale = Math.min(boxPx.w / 24, boxPx.h / 24);
-  const drawW = 24 * scale;
-  const drawH = 24 * scale;
+  // 从原始 SVG viewBox 等比居中映射到目标像素框
+  const vb = asset.viewBox;
+  const scale = Math.min(boxPx.w / vb.width, boxPx.h / vb.height);
+  const drawW = vb.width * scale;
+  const drawH = vb.height * scale;
   const originX = boxPx.x + (boxPx.w - drawW) / 2;
   const originY = boxPx.y + (boxPx.h - drawH) / 2;
 
-  const mapXIn = (vx: number): number => rawPxToInX(originX + vx * scale);
-  const mapYIn = (vy: number): number => rawPxToInY(originY + vy * scale);
+  const mapXIn = (vx: number): number => rawPxToInX(originX + (vx - vb.minX) * scale);
+  const mapYIn = (vy: number): number => rawPxToInY(originY + (vy - vb.minY) * scale);
 
   const safeHex = normalizeHex(strokeHex);
-  const swPt =
+  const refScale24 = Math.min(boxPx.w / 24, boxPx.h / 24);
+  const baseSwPt =
     strokeWidthPt !== undefined && Number.isFinite(strokeWidthPt) && strokeWidthPt > 0
       ? Number(strokeWidthPt.toFixed(2))
-      : Math.max(0.75, Number((1.65 * scale * 0.5).toFixed(2)));
+      : Math.max(0.75, Number((1.65 * refScale24 * 0.5).toFixed(2)));
 
   let addedCount = 0;
-  const tagRe = /<(rect|circle|ellipse|line|polyline|polygon|path)\b([^>]*?)\/?\s*>/gi;
-  let tagMatch: RegExpExecArray | null;
 
-  while ((tagMatch = tagRe.exec(innerSvg)) !== null) {
-    const tagName = tagMatch[1].toLowerCase();
-    const attrs = parseSvgAttributes(tagMatch[2]);
+  for (const el of asset.elements) {
+    const attrs = el.attrs;
+    const elemSwPt = Math.max(0.5, Number((baseSwPt * el.strokeWidthScale).toFixed(2)));
+    const paintOpts = buildShapePaintOptions(
+      el.mode,
+      safeHex,
+      elemSwPt,
+      el.fillOpacity,
+      el.strokeOpacity
+    );
 
-    switch (tagName) {
+    switch (el.tag) {
       case 'circle': {
         const cx = parseAttrNumber(attrs, 'cx', 0);
         const cy = parseAttrNumber(attrs, 'cy', 0);
@@ -782,14 +836,15 @@ export function addSvgIconToSlide(
           mapYIn(cy - r),
           mapYIn(cy + r)
         );
-        // 省略 fill 让 PptxGenJS 输出 <a:noFill/>
-        pSlide.addShape(pres.ShapeType.ellipse, {
+        const shapeOpts: Record<string, any> = {
           x: box.x,
           y: box.y,
           w: box.w,
           h: box.h,
-          line: { color: safeHex, width: swPt },
-        });
+          line: paintOpts.line,
+        };
+        if (paintOpts.fill) shapeOpts.fill = paintOpts.fill;
+        pSlide.addShape(pres.ShapeType.ellipse, shapeOpts);
         addedCount++;
         break;
       }
@@ -806,13 +861,15 @@ export function addSvgIconToSlide(
           mapYIn(cy - ry),
           mapYIn(cy + ry)
         );
-        pSlide.addShape(pres.ShapeType.ellipse, {
+        const shapeOpts: Record<string, any> = {
           x: box.x,
           y: box.y,
           w: box.w,
           h: box.h,
-          line: { color: safeHex, width: swPt },
-        });
+          line: paintOpts.line,
+        };
+        if (paintOpts.fill) shapeOpts.fill = paintOpts.fill;
+        pSlide.addShape(pres.ShapeType.ellipse, shapeOpts);
         addedCount++;
         break;
       }
@@ -847,28 +904,26 @@ export function addSvgIconToSlide(
           box.h / 2
         );
 
+        const shapeOpts: Record<string, any> = {
+          x: box.x,
+          y: box.y,
+          w: box.w,
+          h: box.h,
+          line: paintOpts.line,
+        };
+        if (paintOpts.fill) shapeOpts.fill = paintOpts.fill;
+
         if (radiusIn > 0.0005) {
-          pSlide.addShape(pres.ShapeType.roundRect, {
-            x: box.x,
-            y: box.y,
-            w: box.w,
-            h: box.h,
-            rectRadius: roundIn(radiusIn),
-            line: { color: safeHex, width: swPt },
-          });
+          shapeOpts.rectRadius = roundIn(radiusIn);
+          pSlide.addShape(pres.ShapeType.roundRect, shapeOpts);
         } else {
-          pSlide.addShape(pres.ShapeType.rect, {
-            x: box.x,
-            y: box.y,
-            w: box.w,
-            h: box.h,
-            line: { color: safeHex, width: swPt },
-          });
+          pSlide.addShape(pres.ShapeType.rect, shapeOpts);
         }
         addedCount++;
         break;
       }
       case 'line': {
+        if (el.mode === 'fill') break;
         const x1 = parseAttrNumber(attrs, 'x1', 0);
         const y1 = parseAttrNumber(attrs, 'y1', 0);
         const x2 = parseAttrNumber(attrs, 'x2', 0);
@@ -879,7 +934,7 @@ export function addSvgIconToSlide(
           segments: [{ kind: 'line', x: x2, y: y2 }],
           closed: false,
         };
-        if (emitSubpathToSlide(pres, pSlide, subpath, mapXIn, mapYIn, safeHex, swPt)) {
+        if (emitSubpathsToSlide(pres, pSlide, [subpath], mapXIn, mapYIn, { line: paintOpts.line })) {
           addedCount++;
         }
         break;
@@ -896,9 +951,13 @@ export function addSvgIconToSlide(
           startX: coords[0],
           startY: coords[1],
           segments,
-          closed: tagName === 'polygon',
+          closed: el.tag === 'polygon',
         };
-        if (emitSubpathToSlide(pres, pSlide, subpath, mapXIn, mapYIn, safeHex, swPt)) {
+        const polyPaint: ShapePaintOptions =
+          el.tag === 'polyline' && el.mode === 'stroke'
+            ? { line: paintOpts.line }
+            : paintOpts;
+        if (emitSubpathsToSlide(pres, pSlide, [subpath], mapXIn, mapYIn, polyPaint)) {
           addedCount++;
         }
         break;
@@ -906,9 +965,18 @@ export function addSvgIconToSlide(
       case 'path': {
         const d = attrs.d || '';
         if (!d) break;
-        const subpaths = parseSvgPathData(d);
-        for (const sub of subpaths) {
-          if (emitSubpathToSlide(pres, pSlide, sub, mapXIn, mapYIn, safeHex, swPt)) {
+        const subpaths = parseSvgPathData(d).filter((s) => s.segments.length > 0);
+        if (subpaths.length === 0) break;
+
+        if (el.mode === 'stroke') {
+          for (const sub of subpaths) {
+            if (emitSubpathsToSlide(pres, pSlide, [sub], mapXIn, mapYIn, paintOpts)) {
+              addedCount++;
+            }
+          }
+        } else {
+          // 实心/双拼路径将同一 <path> 全部子路径合并到同一 custGeom，原生保留镂空内孔
+          if (emitSubpathsToSlide(pres, pSlide, subpaths, mapXIn, mapYIn, paintOpts)) {
             addedCount++;
           }
         }

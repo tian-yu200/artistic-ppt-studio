@@ -217,5 +217,39 @@
     "overflowsRemaining": 0,
     "collisionsRemaining": 0,
     "fontScales": {}
+  },
+  {
+    "slug": "demo/project-management-final",
+    "style": "executive-consulting",
+    "slides": 14,
+    "nativeTextNodes": 256,
+    "nativeShapes": 340,
+    "nativeCharts": 1,
+    "nativeTables": 1,
+    "morphSlides": [
+      2,
+      10,
+      12,
+      13,
+      14
+    ],
+    "overflowsRemaining": 0,
+    "collisionsRemaining": 0,
+    "fontScales": {}
+  },
+  {
+    "slug": "demo/innovation-competition",
+    "style": "executive-consulting",
+    "slides": 12,
+    "nativeTextNodes": 156,
+    "nativeShapes": 197,
+    "nativeCharts": 1,
+    "nativeTables": 1,
+    "morphSlides": [
+      2
+    ],
+    "overflowsRemaining": 0,
+    "collisionsRemaining": 0,
+    "fontScales": {}
   }
 ]

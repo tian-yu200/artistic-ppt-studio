@@ -437,7 +437,7 @@ export const DECK_02_EDITORIAL_VOGUE: SlideDeckIR = {
         morph_id: 'cinema-bg',
       },
       items: [
-        { title: 'CURATORIAL DESK', tag: 'CURATORIAL DESK', body: 'salon@maison-lumiere.art' },
+        { title: 'CURATORIAL DESK', tag: 'CURATORIAL DESK', body: 'salon@lumiere-atelier.example.com' },
         { title: 'CITIES', tag: 'CITIES', body: 'Paris · Shanghai · Milan · Kyoto' },
       ],
     },
@@ -618,7 +618,7 @@ export const DECK_03_ORIENTAL_ZEN: SlideDeckIR = {
       },
       items: [
         { title: '姑苏本院', tag: '姑苏本院', body: '苏州平江历史街区竹隐巷 12 号' },
-        { title: '雅集预约', tag: '雅集预约', body: 'visit@yunlin-craft.cn' },
+        { title: '雅集预约', tag: '雅集预约', body: 'visit@yunlin-atelier.example.com' },
       ],
     },
   ],

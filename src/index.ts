@@ -21,6 +21,18 @@ export * from './types/ir.js';
 export * from './styles/index.js';
 export * from './playbooks/index.js';
 export * from './art-direction/prompt-engine.js';
+export * from './bridge/ppt-master.js';
+export * from './engine/figures.js';
+export { listBundledIcons, type BundledIconLib } from './engine/icons.js';
+export { applyThemeFileToDeck, readIrFile } from './utils/ir-input.js';
+export {
+  auditDeckEvidence,
+  extractDeckClaims,
+  isStrictData,
+  renderNumberChecklistMarkdown,
+  type NumberClaim,
+} from './qa/evidence-audit.js';
+export { polishPptx, type PolishOptions, type PolishReport } from './qa/pptx-polish.js';
 export {
   compileDeckToHtml,
   compileDeckToPptx,

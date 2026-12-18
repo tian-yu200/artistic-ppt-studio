@@ -347,6 +347,92 @@ export const ALL_PLAYBOOKS: ThemePlaybook[] = [
       },
     ],
   },
+  {
+    id: 'innovation-competition',
+    name: 'Innovation Competition Defense (Challenge Cup)',
+    name_zh: '科创竞赛答辩剧本（挑战杯 / 互联网+ / 创新创业）',
+    scenario:
+      '挑战杯“揭榜挂帅”与创业计划、“互联网+”、大学生创新创业、机械/电子设计竞赛等需要 5–8 分钟讲清作品的评审答辩',
+    recommended_styles: ['executive-consulting', 'swiss-grid-modern', 'nature-academic', 'linear-precision'],
+    ideal_slide_count: [12, 16],
+    story_arc_summary:
+      '评委按“值不值得做 → 别人为什么没做好 → 你比别人强在哪 → 怎么做到的 → 做出来了吗 → 新在哪”打分。主线：问题紧迫性 → 现有技术局限 → 与现有技术逐项对比 → 技术路线 → 实物与实测证据 → 创新点单页突出 → 应用价值。PPT 只做视觉辅助，文字精简，数据图必须详细且真实；创新点讲不透，评委会直接判定没价值。',
+    steps: [
+      {
+        step: 1,
+        phase_name: '作品名片 (Project Card)',
+        narrative_goal: '一句话说清作品是什么、解决谁的什么问题；封面放最能代表作品的渲染图',
+        energy_level: 'peak-anchor',
+        recommended_archetypes: ['cover-cinematic', 'cover-swiss-grid', 'cover-editorial-split'],
+      },
+      {
+        step: 2,
+        phase_name: '问题紧迫性 (Why Now)',
+        narrative_goal: '用一个有出处的数字说明问题有多严重、影响多少人、损失多少钱',
+        energy_level: 'medium-build',
+        recommended_archetypes: ['hero-metric', 'statement-impact'],
+        morph_tip: '核心数字放进 hero_metric 并填写 data_source；不要只写“形势严峻”。',
+      },
+      {
+        step: 3,
+        phase_name: '现有技术局限 (State of the Art)',
+        narrative_goal: '点名 2–3 种现有方案，各指出一个具体、可验证的短板，不泛泛而谈',
+        energy_level: 'medium-build',
+        recommended_archetypes: ['comparison-versus', 'three-line-table'],
+      },
+      {
+        step: 4,
+        phase_name: '本方案优势对比 (Head-to-Head)',
+        narrative_goal: '与现有技术按同一组指标逐项对比，把优势量化到数字，并标注测试条件',
+        energy_level: 'high-dense',
+        recommended_archetypes: ['three-line-table', 'quadrant-matrix', 'comparison-versus'],
+        morph_tip: '三线表高亮本方案一行；每个指标都要有同口径的出处。',
+      },
+      {
+        step: 5,
+        phase_name: '技术路线 (Technical Route)',
+        narrative_goal: '用一张图讲清输入 → 方法 → 输出，以及每一步的关键参数',
+        energy_level: 'high-dense',
+        recommended_archetypes: ['architecture-flow', 'process-timeline'],
+      },
+      {
+        step: 6,
+        phase_name: '实物与视觉证据 (Visual Proof)',
+        narrative_goal: '用产品渲染图 / 爆炸图 / 实物照片证明“做出来了”，一页一图、图注说明看点',
+        energy_level: 'peak-anchor',
+        recommended_archetypes: ['evidence-figure', 'focus-zoom-detail'],
+        morph_tip: '渲染图（KeyShot 等）和转台 / 爆炸动画放 figure；视频页用 poster 保证未播放时也好看。',
+      },
+      {
+        step: 7,
+        phase_name: '实验结果与数据 (Results)',
+        narrative_goal: '用真实实测曲线或表格给出结论，写明样本量、工况与误差',
+        energy_level: 'high-dense',
+        recommended_archetypes: ['chart-spotlight', 'evidence-figure', 'three-line-table'],
+      },
+      {
+        step: 8,
+        phase_name: '创新点单页突出 (Innovation)',
+        narrative_goal: '单独一页列出 2–4 个创新点，每个写“别人怎么做 / 我们怎么做 / 带来什么”',
+        energy_level: 'peak-anchor',
+        recommended_archetypes: ['bento-asymmetric-4', 'cards-3-staggered', 'statement-impact'],
+      },
+      {
+        step: 9,
+        phase_name: '应用价值与推广 (Impact)',
+        narrative_goal: '说清谁会用、能省多少、下一步怎么落地，给出可检验的里程碑',
+        energy_level: 'medium-build',
+        recommended_archetypes: ['roadmap-milestones', 'cards-3-staggered'],
+      },
+      {
+        step: 10,
+        phase_name: '团队与致谢 (Team)',
+        narrative_goal: '一页收尾，列出分工与指导老师，留一个评委记得住的结论句',
+        energy_level: 'low-breath',
+        recommended_archetypes: ['closing-beacon'],
+      },
+    ],
+  },
 ];
 
 const PLAYBOOK_MAP = new Map<PlaybookId, ThemePlaybook>(

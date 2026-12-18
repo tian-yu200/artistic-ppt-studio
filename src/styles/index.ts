@@ -1,7 +1,7 @@
 /**
  * 12 大殿堂级视觉风格包注册中心与智能情绪匹配器 (Style Registry & Mood Router)
  */
-import type { StyleId, StylePack } from '../types/ir.js';
+import type { StyleId, StylePack, ThemeOverride } from '../types/ir.js';
 import { DARK_STYLE_PRESETS } from './presets-dark.js';
 import { LIGHT_STYLE_PRESETS } from './presets-light.js';
 import { ensureContrast, withAlpha } from '../utils/color.js';
@@ -15,19 +15,44 @@ const STYLE_MAP = new Map<StyleId, StylePack>(
   ALL_STYLE_PACKS.map((s) => [s.id, s])
 );
 
-export function getStylePack(id: StyleId, accentOverride?: string): StylePack {
+export function getStylePack(
+  id: StyleId,
+  accentOverride?: string,
+  themeOverride?: ThemeOverride
+): StylePack {
   const base = STYLE_MAP.get(id) || STYLE_MAP.get('apple-keynote-dark')!;
-  if (!accentOverride) return base;
+  if (!accentOverride && !themeOverride) return base;
 
-  const adjustedAccent = ensureContrast(accentOverride, base.palette.bg_primary, 3.2);
+  const incomingPalette = { ...(themeOverride?.palette || {}) };
+  if (Array.isArray(incomingPalette.chart_palette) && incomingPalette.chart_palette.length === 0) {
+    delete incomingPalette.chart_palette;
+  }
+  const palette: StylePack['palette'] = {
+    ...base.palette,
+    ...incomingPalette,
+  };
+  const typography: StylePack['typography'] = {
+    ...base.typography,
+    ...(themeOverride?.typography || {}),
+  };
+
+  const explicitAccent = accentOverride || themeOverride?.palette?.accent;
+  if (explicitAccent) {
+    const adjustedAccent = ensureContrast(explicitAccent, palette.bg_primary, 3.2);
+    palette.accent = adjustedAccent;
+    if (!themeOverride?.palette?.surface_accent) {
+      palette.surface_accent = withAlpha(adjustedAccent, 0.12);
+    }
+    if (!themeOverride?.palette?.chart_palette) {
+      palette.chart_palette = [adjustedAccent, ...palette.chart_palette.slice(1)];
+    }
+  }
+
   return {
     ...base,
-    palette: {
-      ...base.palette,
-      accent: adjustedAccent,
-      surface_accent: withAlpha(adjustedAccent, 0.12),
-      chart_palette: [adjustedAccent, ...base.palette.chart_palette.slice(1)],
-    },
+    ...(themeOverride?.name ? { name: themeOverride.name, name_zh: themeOverride.name } : {}),
+    palette,
+    typography,
   };
 }
 

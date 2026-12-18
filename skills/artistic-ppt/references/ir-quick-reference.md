@@ -23,6 +23,16 @@
 - `quadrant.points[].size`：散点半径权重，取值范围必须为 `4~10`（默认 `6`；超出 `[4,10]` 将被 Linter 自动钳制收敛并触发 `QUADRANT_SIZE_CLAMPED`）。
 - `bento-asymmetric-4` 与 `items` 规范：`items[].span` 已废弃无效（Linter 自动剥离并触发 `DEPRECATED_SPAN_STRIPPED`）；`bento-asymmetric-4` 固定接收 4 项 `items`（少于 4 项触发 `BENTO_INCOMPLETE_ITEMS`），其中 `items[0]` 为左侧跨行主卡（可挂载 `items[0].media`），`items[1..3]` 为右侧三张分项卡。
 
+## 1b. 科创竞赛剧本、证据图与数据溯源字段
+- `meta.playbook_id: "innovation-competition"`：启用挑战杯 / 创新创业竞赛答辩剧本（问题紧迫性 → 现有局限 → 逐项对比 → 技术路线 → 实物/渲染证据 → 实验数据 → 创新点单页 → 应用落地），默认开启 `strict_data: true`。
+- `meta.strict_data`: `true` 时，数字类组件（`hero_metric`、`items[].metric`、`chart`、含数字的 `table`、`kind: "chart"` 的 `figure`）若缺出处或标 `to-verify`，编译会阻断，并自动导出 `<name>.numbers-checklist.md` 供逐数字人工复核。
+- `meta.theme_override`: `{ "name"?: "...", "palette"?: { ... }, "typography"?: { ... } }`，在基础 `style_id` 上局部替换色板和字体（也可在 CLI 用 `--theme <theme.json>` 加载外部配色/字体方案）。
+- `archetype: "evidence-figure"` + `slides[].figure`:
+  - `{ "src": "figures/render.png", "kind": "render", "tool": "keyshot", "figure_no": "图 1", "caption": "...", "alt": "..." }`
+  - 支持 `png`/`jpg`/`webp` 渲染图、Datawrapper 导出的 `.svg`（PPTX 内以原生 `asvg:svgBlip` + 2x PNG 兜底双嵌入，PowerPoint 中可右键“转换为形状”改色改字）、Flourish / KeyShot 导出的 `.gif` 与 `.mp4`（`.mp4` 自动用 `ffmpeg` 抽封面，或显式填 `poster`）。
+- `data_source` / `data_status`: 支持填在页面级（`slides[]`）或组件级（`hero_metric`、`chart`、`table`、`figure`、`items[].metric_source` / `metric_status`），`data_status` 取值 `"measured" | "cited" | "estimated" | "to-verify"`。
+- `items[].icon` / `diagram.nodes[].icon`: 除内置 32 个线性图标与外部 `ppt-master` 图标外，新增仓库自带 2,490 个 Lucide 图标，显式写法 `"lucide/battery-charging"`（可用 `list-assets --icons <keyword>` 检索）。
+
 ## 2. 多幕递进视差与原生可编辑图表片段示例
 ```json
 {

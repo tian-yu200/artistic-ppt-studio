@@ -1,6 +1,6 @@
 # Artistic-PPT Universal Workflow — 调研总结与工程架构蓝图
 
-本文档为 `e:\new-ppt` 项目的持久化调研成果与架构设计蓝图，供后续长周期开发任务（如 `/goal`）及跨 Agent 协作直接读取参考。
+本文档为 `Artistic-PPT Studio` 项目的持久化调研成果与架构设计蓝图，供后续长周期开发任务（如 `/goal`）及跨 Agent 协作直接读取参考。
 
 ## 1. 核心设计哲学
 1. **空间光场取代纯色平铺**：使用 OLED 深空炭黑（`#07080C`）配径向透光（Radial Bloom）与 SVG 分形噪点（`feTurbulence`），或使用宣纸暖白（`#F5F2EB`）配多层柔和漫反射阴影与纸张肌理；物理级毛玻璃需具备底层色斑、低透模糊、`1px` 渐变折射高光边（Specular Rim）与环境阻塞阴影。

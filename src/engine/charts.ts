@@ -926,8 +926,8 @@ export function renderDiagramSvg(diagram: DiagramSpec, style: StylePack): string
     }
 
     if (e.label) {
-      const pillW = Math.round(estimateCjkUnits(e.label) * 13.5 + 24);
-      const pillH = 24;
+      const pillW = Math.round(estimateCjkUnits(e.label) * 14.2 + 26);
+      const pillH = 26;
       const isPipe = diagram.layout === 'pipeline';
       if (!isPipe && isSameRow && Math.abs(x2 - x1) < pillW + 16) {
         pillY = Math.min(a.y, b.y) - 18;
@@ -1006,9 +1006,9 @@ export function renderDiagramSvg(diagram: DiagramSpec, style: StylePack): string
       }" style="fill:var(--bg-primary);stroke:var(--border-solid)" stroke="${
         p.border_solid
       }" stroke-width="1.2"/>
-          <text x="${pillX}" y="${pillY + 4.5}" text-anchor="middle" fill="${
+          <text x="${pillX}" y="${pillY + 5}" text-anchor="middle" fill="${
         p.text_primary
-      }" style="fill:var(--text-primary)" font-family="${fontMono}" font-size="12.5" font-weight="600">${escapeHtml(
+      }" style="fill:var(--text-primary)" font-family="${fontMono}" font-size="14" font-weight="600">${escapeHtml(
         e.label
       )}</text>
         </g>
@@ -1039,8 +1039,8 @@ export function renderDiagramSvg(diagram: DiagramSpec, style: StylePack): string
       const availSubW = Math.max(70, box.w - subPadX * 2 - 4);
       const subUnits = Math.max(1, estimateCjkUnits(node.sublabel || ''));
       const pipeSubFs = Math.max(
-        10.5,
-        Math.min(13.5, Number((availSubW / (subUnits * 1.05)).toFixed(1)))
+        12,
+        Math.min(14.5, Number((availSubW / (subUnits * 1.05)).toFixed(1)))
       );
 
       nodesSvg += `
@@ -1055,7 +1055,7 @@ export function renderDiagramSvg(diagram: DiagramSpec, style: StylePack): string
         isAcc ? p.accent : p.text_muted
       }" style="fill:${
         isAcc ? 'var(--accent)' : 'var(--text-muted)'
-      }" font-family="${fontMono}" font-size="13" font-weight="700" letter-spacing="1.2">${modCode}</text>
+      }" font-family="${fontMono}" font-size="14" font-weight="700" letter-spacing="1.2">${modCode}</text>
           <circle data-node-dot="1" cx="${box.x + box.w - 24}" cy="${box.y + 29}" r="4.5" fill="${
         isAcc ? p.accent : p.border_solid
       }" style="fill:${isAcc ? 'var(--accent)' : 'var(--border-solid)'}"/>

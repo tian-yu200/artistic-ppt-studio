@@ -24,6 +24,7 @@ export interface PptxDefectReport {
   chartCount: number;
   bareGeneralChartCount: number; // <c:dLbls> 或 <c:valAx> 中存在 formatCode="General"
   duplicateSeriesIdxCount: number; // Combo 等图表中多个 <c:ser> 共享同一 <c:idx>（会触发 PowerPoint 打不开报错）
+  duplicateShapeIdCount: number; // 同页 <p:cNvPr id="..."> 存在重复或 <=0 的非法 ID（会导致 OPC 校验与动画/音频锚定失败）
   passed: boolean;
   details: string[];
 }
@@ -71,6 +72,7 @@ export async function auditPptxOpenXmlDefects(pptxPath: string): Promise<PptxDef
   let custGeomCount = 0;
   let bareGeneralChartCount = 0;
   let duplicateSeriesIdxCount = 0;
+  let duplicateShapeIdCount = 0;
   const details: string[] = [];
 
   for (const sf of slideFiles) {
@@ -120,6 +122,17 @@ export async function auditPptxOpenXmlDefects(pptxPath: string): Promise<PptxDef
 
     ommlFormulaCount += countMatches(xml, /<a14:m\b[^>]*>/g);
     custGeomCount += countMatches(xml, /<a:custGeom\b[^>]*>/g);
+
+    const seenShapeIds = new Set<number>();
+    for (const m of xml.matchAll(/<p:cNvPr\b[^>]*\bid="(-?\d+)"/g)) {
+      const idNum = Number(m[1]);
+      if (!Number.isInteger(idNum) || idNum <= 0 || seenShapeIds.has(idNum)) {
+        duplicateShapeIdCount += 1;
+        details.push(`[DEFECT] ${sf}: 发现重复或非法的 <p:cNvPr id="${m[1]}"/>`);
+      } else {
+        seenShapeIds.add(idNum);
+      }
+    }
   }
 
   for (const cf of chartFiles) {
@@ -164,10 +177,11 @@ export async function auditPptxOpenXmlDefects(pptxPath: string): Promise<PptxDef
     fakeTableVertBorderCount === 0 &&
     ommlAlternateContentConflictCount === 0 &&
     bareGeneralChartCount === 0 &&
-    duplicateSeriesIdxCount === 0;
+    duplicateSeriesIdxCount === 0 &&
+    duplicateShapeIdCount === 0;
 
   details.push(
-    `[SUMMARY] slides=${slideFiles.length}, charts=${chartFiles.length}, omml=${ommlFormulaCount}, custGeom=${custGeomCount}, passed=${passed}`
+    `[SUMMARY] slides=${slideFiles.length}, charts=${chartFiles.length}, omml=${ommlFormulaCount}, custGeom=${custGeomCount}, dupShapeIds=${duplicateShapeIdCount}, passed=${passed}`
   );
 
   return {
@@ -182,6 +196,7 @@ export async function auditPptxOpenXmlDefects(pptxPath: string): Promise<PptxDef
     chartCount: chartFiles.length,
     bareGeneralChartCount,
     duplicateSeriesIdxCount,
+    duplicateShapeIdCount,
     passed,
     details,
   };

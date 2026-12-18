@@ -18,6 +18,12 @@ import type {
 } from '../types/ir.js';
 import { resolveArtAssetDataUri } from '../art-direction/prompt-engine.js';
 import {
+  collectDataSources,
+  figureToDataUri,
+  resolveFigureAsset,
+  resolveFigurePosterDataUri,
+} from './figures.js';
+import {
   computeAdaptiveTitlePx,
   escapeHtml,
   renderLatexToHtml,
@@ -50,6 +56,7 @@ const DATA_DENSE_ARCHETYPES = new Set([
   'architecture-flow',
   'academic-paper-2col',
   'code-architecture',
+  'evidence-figure',
 ]);
 
 function sanitizeAsciiSideNote(raw: string | undefined, styleName: string, idx: number, total: number): string {
@@ -279,9 +286,17 @@ export function renderSlideHtml(ctx: RenderSlideContext): string {
   const avantDecor = renderAvantGardeDecor(ctx);
   const chromeTop = renderTopHeaderBar(ctx);
   const overlapNoteHtml = renderOverlapNote(slide.overlap_note);
-  const footnoteHtml = slide.footnote
+  const dataSources = collectDataSources(slide);
+  const sourceLabel = meta.locale === 'en-US' ? 'Source: ' : '数据来源：';
+  const footnoteText = [
+    slide.footnote,
+    dataSources.length > 0 ? `${sourceLabel}${dataSources.join(meta.locale === 'en-US' ? '; ' : '；')}` : '',
+  ]
+    .filter(Boolean)
+    .join('　');
+  const footnoteHtml = footnoteText
     ? `<footer class="slide-footnote" data-pptx-text="1" data-pptx-role="caption">${escapeHtml(
-        slide.footnote
+        footnoteText
       )}</footer>`
     : '';
 
@@ -1313,6 +1328,65 @@ export function renderSlideHtml(ctx: RenderSlideContext): string {
             1
           )}, 1fr)">
             ${items.map((it, idx) => renderFramelessPlinth(it, idx, style)).join('')}
+          </div>
+        </div>
+      `;
+      break;
+    }
+
+    // 25. 证据图页：渲染图 / 实测数据图 / GIF / 视频原样嵌入（标记 data-pptx-figure="1"，PPTX 端按原文件落位，不重绘）
+    case 'evidence-figure': {
+      const fig = slide.figure;
+      const asset = resolveFigureAsset(fig);
+      const sideItems = (slide.items || []).slice(0, 3);
+      const uri = asset ? figureToDataUri(asset) : null;
+      const poster = fig && asset ? resolveFigurePosterDataUri(fig, asset) : null;
+      const altText = escapeHtml(fig?.alt || fig?.caption || '');
+
+      let mediaHtml: string;
+      if (asset && uri && asset.medium === 'video') {
+        mediaHtml = `<video class="figure-media" data-figure-media="1" src="${uri}"${
+          poster ? ` poster="${poster}"` : ''
+        } controls muted loop playsinline preload="metadata"></video>`;
+      } else if (asset && uri) {
+        mediaHtml = `<img class="figure-media" data-figure-media="1" src="${uri}" alt="${altText}"/>`;
+      } else if (asset && poster) {
+        // 视频过大未内联：HTML 里只显示封面，完整视频在 PPTX 中
+        mediaHtml = `<img class="figure-media" data-figure-media="1" src="${poster}" alt="${altText}"/>`;
+      } else {
+        mediaHtml = `<div class="figure-missing" data-pptx-text="1" data-pptx-role="caption">FIGURE MISSING · ${escapeHtml(
+          fig?.src || '未提供 figure'
+        )}</div>`;
+      }
+
+      const captionText = fig
+        ? [fig.figure_no, fig.caption].filter(Boolean).join('  ') +
+          (fig.tool ? `  ·  ${fig.tool}` : '')
+        : '';
+
+      bodyHtml = `
+        <div class="layout-standard">
+          ${renderOpenHeader(slide)}
+          <div class="figure-open-grid ${sideItems.length === 0 ? 'figure-full-width' : ''}">
+            ${
+              sideItems.length > 0
+                ? `<div class="figure-open-insights">
+                    ${sideItems.map((it, i) => renderFramelessPlinth(it, i, style)).join('')}
+                  </div>`
+                : ''
+            }
+            <div class="figure-column" data-stagger="2">
+              <div class="figure-frame" data-pptx-figure="1" data-figure-medium="${
+                asset?.medium || 'missing'
+              }">${mediaHtml}</div>
+              ${
+                captionText
+                  ? `<div class="figure-caption" data-pptx-text="1" data-pptx-role="caption">${escapeHtml(
+                      captionText
+                    )}</div>`
+                  : ''
+              }
+            </div>
           </div>
         </div>
       `;

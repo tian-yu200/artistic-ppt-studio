@@ -1,11 +1,11 @@
 {
   "version": "3.0",
   "meta": {
-    "title": "ARTISTIC-PPT STUDIO v3.0",
+    "title": "ARTISTIC-PPT STUDIO v3.2",
     "subtitle": "跨模型通用艺术演示双擎编译器 — Web Cinema 与全栈原生可编辑 Morph PPTX",
     "author": "Artistic-PPT Architecture Team",
     "date": "2026 MASTER SHOWCASE",
-    "brand_mark": "ARTISTIC-PPT // STUDIO v3.0",
+    "brand_mark": "ARTISTIC-PPT // STUDIO v3.2",
     "style_id": "stage-cyber-spotlight",
     "playbook_id": "keynote-launch",
     "locale": "zh-CN",
@@ -16,8 +16,8 @@
       "id": "s01-cover",
       "archetype": "cover-cinematic",
       "bleed_mark": "V3",
-      "side_note": "UNIVERSAL COMPILER v3.0 — WEB CINEMA & NATIVE PPTX",
-      "eyebrow": "UNIVERSAL PRESENTATION COMPILER // v3.0",
+      "side_note": "UNIVERSAL COMPILER v3.2 — WEB CINEMA & NATIVE PPTX",
+      "eyebrow": "UNIVERSAL PRESENTATION COMPILER // v3.2",
       "eyebrow_morph_id": "kicker-studio",
       "title": "重塑视觉叙事的**确定性编译美学**",
       "title_morph_id": "studio-hero-title",
@@ -26,7 +26,7 @@
         "src": "art://cyber-stage-laser",
         "camera_mode": "full-bleed-right-subject",
         "morph_id": "cinema-bg",
-        "caption": "01 / 08  →  12 BESPOKE STYLES × 24 OPEN ARCHETYPES"
+        "caption": "01 / 08  →  12 BESPOKE STYLES × 25 OPEN ARCHETYPES"
       }
     },
     {
@@ -142,7 +142,7 @@
         {
           "title": "告别静态截图糊墙皮",
           "accent": true,
-          "body": "传统网页转 PPT 一改文字即压穿背景死线；v3.0 将分割线、图表与卡片全面还原为原生对象。"
+          "body": "传统网页转 PPT 一改文字即压穿背景死线；v3.2 将分割线、图表、公式与卡片全面还原为原生对象。"
         },
         {
           "title": "跨模型与跨 Agent 通用",
@@ -156,12 +156,12 @@
         "y_label_top": "流派克制美学与殿堂级空间留白",
         "quadrant_labels": [
           "纯网页/海报截图派",
-          "Artistic-PPT v3.0 领航区",
+          "Artistic-PPT v3.2 领航区",
           "早期大纲生成工具",
           "传统办公模板套用器"
         ],
         "points": [
-          { "label": "Artistic-PPT v3.0", "x": 85, "y": 85, "size": 9, "highlight": true },
+          { "label": "Artistic-PPT v3.2", "x": 85, "y": 85, "size": 9, "highlight": true },
           { "label": "纯 HTML 幻灯片", "x": 24, "y": 76, "size": 6 },
           { "label": "传统 PPT 模板库", "x": 76, "y": 32, "size": 6 },
           { "label": "AI 海报转曲导出", "x": 20, "y": 46, "size": 5 },
@@ -196,7 +196,7 @@
           "大纲套模板工具",
           "静态背景截图方案",
           "手写坐标脚本",
-          "Artistic-PPT v3.0"
+          "Artistic-PPT v3.2"
         ],
         "series": [
           {
@@ -238,7 +238,7 @@
       "archetype": "closing-beacon",
       "transition": "morph",
       "bleed_mark": "OK",
-      "eyebrow": "READY TO CREATE // ARTISTIC-PPT STUDIO v3.0",
+      "eyebrow": "READY TO CREATE // ARTISTIC-PPT STUDIO v3.2",
       "eyebrow_morph_id": "kicker-finale",
       "title": "让每一次表达，\n皆成**经得起挑剔的视觉杰作**。",
       "title_morph_id": "studio-hero-title",
@@ -262,7 +262,7 @@
         {
           "title": "BESPOKE MATRIX",
           "tag": "BESPOKE MATRIX",
-          "body": "12 专属风格 × 18 高定真图 × 24 版式"
+          "body": "12 专属风格 × 18 高定真图 × 25 版式"
         }
       ]
     }
